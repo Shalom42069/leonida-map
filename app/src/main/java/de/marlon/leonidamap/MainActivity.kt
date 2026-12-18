@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var loader: WebViewAssetLoader
+    private val updater by lazy { Updater(this) }
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: ByteArray? = null
@@ -167,6 +168,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl("https://$HOST/")
         }
+
+        if (savedInstanceState == null) updater.checkOnStart()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -177,6 +180,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        updater.onResume()
     }
 
     override fun onPause() {
@@ -202,8 +206,27 @@ class MainActivity : ComponentActivity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
-    /** Von der Web-App aufgerufen: Backups speichern und Orte über das Android-Teilen-Menü teilen. */
+    /** Von der Web-App aufgerufen: Backups, Teilen und App-Updates. */
     private inner class Bridge {
+        @JavascriptInterface
+        fun appVersion(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun updatesSupported(): Boolean = BuildConfig.UPDATES_ENABLED
+
+        @JavascriptInterface
+        fun isAutoUpdate(): Boolean = updater.autoCheck
+
+        @JavascriptInterface
+        fun setAutoUpdate(enabled: Boolean) {
+            updater.autoCheck = enabled
+        }
+
+        @JavascriptInterface
+        fun checkForUpdates() {
+            runOnUiThread { updater.check(manual = true) }
+        }
+
         @JavascriptInterface
         fun share(text: String) {
             runOnUiThread {

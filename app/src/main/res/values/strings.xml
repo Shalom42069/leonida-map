@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Leonida Map</string>
+
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_check_failed">Could not check for updates. Are you online?</string>
+    <string name="update_latest">You have the latest version (%1$s).</string>
+    <string name="update_not_supported">Updates are only available in the release build.</string>
+    <string name="update_available">Update available: %1$s</string>
+    <string name="update_installed">Installed: %1$s</string>
+    <string name="update_size">Download: %1$s</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_downloading">Downloading %1$s…</string>
+    <string name="update_download_failed">Download failed. Please try again later.</string>
+    <string name="update_checksum_failed">The download is damaged (checksum mismatch). Please try again.</string>
+    <string name="update_installing">Installing update…</string>
+    <string name="update_install_failed">The update could not be installed.</string>
+    <string name="update_permission_title">Allow updates</string>
+    <string name="update_permission_message">To install updates, Android needs the permission “Install unknown apps” for Leonida Map. Enable it on the next screen, then come back.</string>
+    <string name="update_permission_open">Open settings</string>
 </resources>

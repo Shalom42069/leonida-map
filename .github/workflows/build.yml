@@ -50,6 +50,15 @@ jobs:
         run: |
           mkdir /tmp/out && cp app/build/outputs/apk/debug/*.apk /tmp/out/LeonidaMap-debug.apk && cp app/build/outputs/apk/release/*.apk /tmp/out/LeonidaMap.apk
           cd /tmp/out
+          # Update-Manifest für die App (Auto-Update)
+          SHA=$(sha256sum LeonidaMap.apk | cut -d' ' -f1)
+          SIZE=$(stat -c %s LeonidaMap.apk)
+          NOTES=$(git -C "$GITHUB_WORKSPACE" log -1 --format=%s)
+          jq -n --argjson code $((100 + GITHUB_RUN_NUMBER)) --arg name "0.4.${GITHUB_RUN_NUMBER}" \
+            --arg url "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/apk/LeonidaMap.apk" \
+            --arg sha "$SHA" --argjson size "$SIZE" --arg notes "$NOTES" \
+            '{versionCode:$code, versionName:$name, apkUrl:$url, sha256:$sha, size:$size, notes:$notes}' > version.json
+          cat version.json
           git init -q -b apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"

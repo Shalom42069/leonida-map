@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_checking">Suche nach Updates …</string>
+    <string name="update_check_failed">Update-Prüfung fehlgeschlagen. Bist du online?</string>
+    <string name="update_latest">Du hast die neueste Version (%1$s).</string>
+    <string name="update_not_supported">Updates gibt es nur in der Release-Version.</string>
+    <string name="update_available">Update verfügbar: %1$s</string>
+    <string name="update_installed">Installiert: %1$s</string>
+    <string name="update_size">Download: %1$s</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_later">Später</string>
+    <string name="update_skip">Diese Version überspringen</string>
+    <string name="update_cancel">Abbrechen</string>
+    <string name="update_downloading">Lade %1$s herunter …</string>
+    <string name="update_download_failed">Download fehlgeschlagen. Versuch es später noch mal.</string>
+    <string name="update_checksum_failed">Der Download ist beschädigt (Prüfsumme stimmt nicht). Versuch es noch mal.</string>
+    <string name="update_installing">Update wird installiert …</string>
+    <string name="update_install_failed">Das Update konnte nicht installiert werden.</string>
+    <string name="update_permission_title">Updates erlauben</string>
+    <string name="update_permission_message">Für Updates braucht Android für Leonida Map die Berechtigung „Unbekannte Apps installieren“. Aktiviere sie auf dem nächsten Bildschirm und kehr dann zurück.</string>
+    <string name="update_permission_open">Einstellungen öffnen</string>
+</resources>

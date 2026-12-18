@@ -477,14 +477,19 @@ index 08e6e8b..8d74144 100644
        </div>
 diff --git a/src/app/android.ts b/src/app/android.ts
 new file mode 100644
-index 0000000..993e70e
+index 0000000..9a11af4
 --- /dev/null
 +++ b/src/app/android.ts
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,50 @@
 +/** Bridge to the Leonida Map Android shell (window.AtlasAndroid), when present. */
 +interface AtlasAndroidBridge {
 +  saveFile?: (name: string, base64: string) => void;
 +  share?: (text: string) => void;
++  appVersion?: () => string;
++  updatesSupported?: () => boolean;
++  isAutoUpdate?: () => boolean;
++  setAutoUpdate?: (enabled: boolean) => void;
++  checkForUpdates?: () => void;
 +}
 +
 +function bridge(): AtlasAndroidBridge | undefined {
@@ -506,6 +511,25 @@ index 0000000..993e70e
 +/** Devices without a precise pointer (phones, tablets) get larger touch targets. */
 +export function isCoarsePointer(): boolean {
 +  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
++}
++
++/** App-update controls of the Android shell, or null in a browser / older app version. */
++export function androidUpdates(): {
++  version: string;
++  supported: boolean;
++  isAuto: () => boolean;
++  setAuto: (enabled: boolean) => void;
++  check: () => void;
++} | null {
++  const b = bridge();
++  if (!b?.appVersion || !b.checkForUpdates) return null;
++  return {
++    version: b.appVersion(),
++    supported: b.updatesSupported?.() ?? false,
++    isAuto: () => b.isAutoUpdate?.() ?? false,
++    setAuto: (enabled) => b.setAutoUpdate?.(enabled),
++    check: () => b.checkForUpdates?.(),
++  };
 +}
 diff --git a/src/app/atlas.css b/src/app/atlas.css
 index bd21130..2d1b326 100644
@@ -1733,19 +1757,22 @@ index 717a929..40dc02f 100644
              </div>
            )}
 diff --git a/src/features/library/SettingsDialog.tsx b/src/features/library/SettingsDialog.tsx
-index e5dc52f..a9e5084 100644
+index e5dc52f..86b4bce 100644
 --- a/src/features/library/SettingsDialog.tsx
 +++ b/src/features/library/SettingsDialog.tsx
-@@ -2,30 +2,45 @@ import { useState } from 'react';
+@@ -2,30 +2,48 @@ import { useState } from 'react';
  import { atlasRepository } from '../../db/repository';
  import { saveLocal, usePersistenceStore, useUserStore } from '../../stores/atlas';
  import { Modal } from '../../app/Modal';
 +import { getLanguage, setLanguage, t, type Language } from '../../i18n';
++import { androidUpdates } from '../../app/android';
  
  export default function SettingsDialog({ onClose }: { onClose: () => void }) {
    const preferences = useUserStore((s) => s.preferences);
    const ready = usePersistenceStore((s) => s.ready);
    const [storageMessage, setStorageMessage] = useState('');
++  const [updates] = useState(androidUpdates);
++  const [autoUpdate, setAutoUpdate] = useState(() => updates?.isAuto() ?? false);
    return (
 -    <Modal title="Atlas settings" onClose={onClose}>
 +    <Modal title={t('Atlas settings')} onClose={onClose}>
@@ -1789,9 +1816,40 @@ index e5dc52f..a9e5084 100644
              },
            ] as const
          ).map((option) => (
-@@ -52,11 +67,9 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+@@ -51,12 +69,40 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+           </label>
          ))}
        </div>
++      {updates && (
++        <section className="detail-section">
++          <h3>{t('App updates')}</h3>
++          <p className="help-text">{t('Installed version: {version}', { version: updates.version })}</p>
++          {updates.supported ? (
++            <>
++              <label className="setting-row">
++                <span>
++                  {t('Check automatically')}
++                  <small>{t('Looks for a new version when the app starts (at most every few hours).')}</small>
++                </span>
++                <input
++                  type="checkbox"
++                  checked={autoUpdate}
++                  onChange={(e) => {
++                    const enabled = e.currentTarget.checked;
++                    updates.setAuto(enabled);
++                    setAutoUpdate(enabled);
++                  }}
++                />
++              </label>
++              <button className="button" onClick={() => updates.check()}>
++                {t('Check for updates now')}
++              </button>
++            </>
++          ) : (
++            <p className="help-text">{t('Updates are only available in the release build.')}</p>
++          )}
++        </section>
++      )}
        <section className="detail-section">
 -        <h3>Storage on this device</h3>
 +        <h3>{t('Storage on this device')}</h3>
@@ -1803,7 +1861,7 @@ index e5dc52f..a9e5084 100644
          </p>
          <button
            className="button"
-@@ -65,12 +78,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+@@ -65,12 +111,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
              const persisted = await atlasRepository.requestPersistence();
              setStorageMessage(
                persisted
@@ -1819,7 +1877,7 @@ index e5dc52f..a9e5084 100644
          </button>
          {storageMessage && (
            <p role="status" className="help-text">
-@@ -78,12 +91,10 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+@@ -78,12 +124,10 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
            </p>
          )}
        </section>
@@ -2400,10 +2458,10 @@ index 9222c21..522d52a 100644
 +}
 diff --git a/src/i18n-de.ts b/src/i18n-de.ts
 new file mode 100644
-index 0000000..754f889
+index 0000000..9e77bc6
 --- /dev/null
 +++ b/src/i18n-de.ts
-@@ -0,0 +1,393 @@
+@@ -0,0 +1,401 @@
 +/** German UI strings. Keys are the original English strings; `{name}` placeholders are kept. */
 +export const DE: Record<string, string> = {
 +  // App shell
@@ -2725,6 +2783,14 @@ index 0000000..754f889
 +  Keyboard: 'Tastatur',
 +  '/ to search · Escape to close the selected place or cancel placement · arrow keys to pan the focused map · + / − to zoom. Use the marker coordinate form to place a point without a mouse.':
 +    '/ zum Suchen · Esc schließt den ausgewählten Ort oder bricht das Platzieren ab · Pfeiltasten verschieben die Karte · + / − zum Zoomen. Über das Koordinatenformular setzt du Punkte ohne Maus.',
++
++  'App updates': 'App-Updates',
++  'Installed version: {version}': 'Installierte Version: {version}',
++  'Check automatically': 'Automatisch prüfen',
++  'Looks for a new version when the app starts (at most every few hours).':
++    'Sucht beim Start der App nach einer neuen Version (höchstens alle paar Stunden).',
++  'Check for updates now': 'Jetzt nach Updates suchen',
++  'Updates are only available in the release build.': 'Updates gibt es nur in der Release-Version.',
 +
 +  // Regional research
 +  'Discover Leonida': 'Leonida entdecken',
