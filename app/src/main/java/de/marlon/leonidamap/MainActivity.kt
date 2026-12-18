@@ -95,6 +95,8 @@ class MainActivity : ComponentActivity() {
             mediaPlaybackRequiresUserGesture = true
             setSupportMultipleWindows(false)
             textZoom = 100
+            // Rasterise slightly beyond the viewport: smoother panning at a small memory cost.
+            offscreenPreRaster = true
         }
         CookieManager.getInstance().setAcceptCookie(true)
         webView.addJavascriptInterface(Bridge(), "AtlasAndroid")
@@ -151,9 +153,14 @@ class MainActivity : ComponentActivity() {
             })
         }
 
+        // Back closes the topmost layer of the atlas first (popup, dialog, details, sidebar),
+        // then navigates back, and only then leaves the app.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
+                webView.evaluateJavascript("(window.__atlasBack ? window.__atlasBack() : false)") { result ->
+                    if (result == "true") return@evaluateJavascript
+                    if (webView.canGoBack()) webView.goBack() else finish()
+                }
             }
         })
 
@@ -195,8 +202,20 @@ class MainActivity : ComponentActivity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
-    /** Wird von der Web-App aufgerufen, wenn ein Backup heruntergeladen werden soll. */
+    /** Von der Web-App aufgerufen: Backups speichern und Orte über das Android-Teilen-Menü teilen. */
     private inner class Bridge {
+        @JavascriptInterface
+        fun share(text: String) {
+            runOnUiThread {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                try {
+                    startActivity(Intent.createChooser(send, null))
+                } catch (e: ActivityNotFoundException) {
+                    toast("Keine App zum Teilen gefunden")
+                }
+            }
+        }
+
         @JavascriptInterface
         fun saveFile(name: String, base64: String) {
             val bytes = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull() ?: return

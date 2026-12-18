@@ -29,8 +29,11 @@ jobs:
           mkdir /tmp/atlas && cd /tmp/atlas
           git init -q && git remote add origin https://github.com/navanem/gta6-leonida-atlas
           git fetch -q --depth 1 origin "$ATLAS_COMMIT" && git checkout -q FETCH_HEAD
+          # Android-Anpassungen: Deutsch, Touch, Performance (siehe patches/)
+          for p in "$GITHUB_WORKSPACE"/patches/*.patch; do git apply --whitespace=nowarn "$p"; done
           pnpm install --frozen-lockfile
-          pnpm run build
+          VITE_ATLAS_TILES=1 pnpm run build
+          node "$GITHUB_WORKSPACE/tools/make-tiles.mjs" . dist/assets/atlas-tiles
           mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets/atlas"
           cp -r dist/. "$GITHUB_WORKSPACE/app/src/main/assets/atlas/"
           du -sh "$GITHUB_WORKSPACE/app/src/main/assets/atlas"

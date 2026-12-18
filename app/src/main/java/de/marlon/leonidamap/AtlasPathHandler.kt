@@ -31,7 +31,10 @@ class AtlasPathHandler(private val assets: AssetManager) : WebViewAssetLoader.Pa
     private fun open(relative: String): WebResourceResponse? = try {
         val stream = assets.open("$ROOT/$relative")
         WebResourceResponse(mimeType(relative), if (isText(relative)) "utf-8" else null, stream).apply {
-            responseHeaders = mapOf("Cache-Control" to "no-cache")
+            // Hashed build assets and tiles never change within an APK version.
+            responseHeaders = mapOf(
+                "Cache-Control" to if (relative.startsWith("assets/")) "max-age=31536000, immutable" else "no-cache",
+            )
         }
     } catch (e: IOException) {
         null

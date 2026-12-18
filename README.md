@@ -10,11 +10,22 @@ aus der APK geladen wird:
 - optionaler 3D-Explorer
 - externe Links öffnen im Browser, Zurück-Taste navigiert in der Karte
 
+### Android-Anpassungen (`patches/atlas-android-de.patch`)
+- **Deutsch**: komplette Oberfläche der Karte (Sprache folgt dem Gerät, umschaltbar in den Einstellungen);
+  Ortsnamen/-beschreibungen aus den Quelldaten und die Projektseiten bleiben englisch
+- **Performance**: Grundkarte als WebP-Kachelpyramide (`tools/make-tiles.mjs`, 10.000 px Quelle statt
+  4.096-px-SVG) – schärfer beim Zoomen und GPU-freundlich; Marker werden beim Verschieben nur noch
+  inkrementell aktualisiert statt komplett neu erzeugt; kein Service Worker in der App
+- **Touch**: größere Tap-Ziele (Marker, Cluster, Buttons), Tipp auf die Karte schließt Details/Seitenleiste,
+  Zurück-Taste schließt Popup → Dialog → Details → Seitenleiste, Teilen über das Android-Teilen-Menü
+
 ## Build
 
 GitHub Actions baut bei jedem Push:
-1. Leonida Atlas aus dem in `atlas-commit.txt` gepinnten Commit (`pnpm build`)
-2. kopiert `dist/` nach `app/src/main/assets/atlas/`
+1. Leonida Atlas aus dem in `atlas-commit.txt` gepinnten Commit, wendet `patches/*.patch` an und baut
+   mit `VITE_ATLAS_TILES=1 pnpm build`
+2. erzeugt die Kartenkacheln (`node tools/make-tiles.mjs . dist/assets/atlas-tiles`) und kopiert `dist/`
+   nach `app/src/main/assets/atlas/`
 3. baut die APKs und legt sie im Branch `apk` ab.
 
 Lokal: Schritte 1–2 von Hand, dann `./gradlew assembleRelease`.

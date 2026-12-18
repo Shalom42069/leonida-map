@@ -11,8 +11,8 @@ android {
         applicationId = "de.marlon.leonidamap"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-atlas-0.8.7"
+        versionCode = 3
+        versionName = "0.3.0-atlas-0.8.7"
     }
 
     // fester Schlüssel, damit Updates über eine bestehende Installation funktionieren
@@ -45,8 +45,8 @@ android {
         jvmTarget = "17"
     }
     androidResources {
-        // _headers/_redirects der Web-App sind harmlos; Standard-Ignore-Muster beibehalten
-        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+        // Bereits komprimierte Formate unkomprimiert ablegen: direkt aus der APK lesbar, kein Entpacken pro Kachel.
+        noCompress += listOf("webp", "jpg", "jpeg", "png", "woff", "woff2")
     }
 }
 

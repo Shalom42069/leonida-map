@@ -1,0 +1,2899 @@
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 081e065..4eb6459 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -19,6 +19,7 @@ import { Sidebar } from './Sidebar';
+ import { resolveRoute } from './routes';
+ import { updateAtlasHead } from './seo';
+ import type { Position } from '../domain/types';
++import { t } from '../i18n';
+ 
+ const PlaceDetails = lazy(() => import('../features/library/PlaceDetails'));
+ const MarkerEditor = lazy(() => import('../features/editor/MarkerEditor'));
+@@ -96,6 +97,12 @@ export default function App() {
+     useMapStore.getState().setEditor('none');
+   }, []);
+   const closeDialog = useCallback(() => useUiStore.getState().setDialog(null), []);
++  // On phones a tap on empty map dismisses the overlay panels, like native map apps.
++  const backgroundTap = useCallback(() => {
++    if (window.innerWidth >= 1000) return;
++    if (useUiStore.getState().sidebarOpen) useUiStore.getState().setSidebar(false);
++    else if (useMapStore.getState().selectedId) useMapStore.getState().select(null);
++  }, []);
+   const goMap = useCallback(() => {
+     history.pushState({}, '', import.meta.env.BASE_URL);
+     setRoute(resolveRoute(location.pathname, location.search));
+@@ -120,7 +127,7 @@ export default function App() {
+       .catch(() =>
+         useDomainStore
+           .getState()
+-          .fail('The public catalogue could not be loaded. Reload to retry.'),
++          .fail(t('The public catalogue could not be loaded. Reload to retry.')),
+       );
+     const network = (event: Event) =>
+       usePersistenceStore.setState({ offline: event.type === 'offline' });
+@@ -144,6 +151,37 @@ export default function App() {
+       }
+     };
+     document.addEventListener('keydown', keyboard);
++    // Android back button: close the topmost layer first; false lets the app go back/exit.
++    (window as unknown as { __atlasBack?: () => boolean }).__atlasBack = () => {
++      const ui = useUiStore.getState();
++      const mapState = useMapStore.getState();
++      if (document.querySelector('.leaflet-popup')) {
++        document.querySelector<HTMLElement>('.leaflet-popup-close-button')?.click();
++        return true;
++      }
++      if (ui.dialog) {
++        ui.setDialog(null);
++        return true;
++      }
++      if (ui.editorOpen || mapState.editorMode !== 'none') {
++        ui.setEditorOpen(false);
++        mapState.setEditor('none');
++        return true;
++      }
++      if (mapState.selectedId) {
++        mapState.select(null);
++        return true;
++      }
++      if (ui.sidebarOpen && window.innerWidth < 1000) {
++        ui.setSidebar(false);
++        return true;
++      }
++      if (location.pathname !== import.meta.env.BASE_URL) {
++        history.back();
++        return true;
++      }
++      return false;
++    };
+     const channel =
+       typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('leonida-atlas-local') : null;
+     channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
+@@ -184,9 +222,9 @@ export default function App() {
+     const initialPlace = allPlaces.find((place) => place.id === route.placeId);
+     // Deep links must wait for the catalogue/local hydration before choosing a spawn.
+     if (route.placeId && !initialPlace && (status === 'loading' || persistenceLoading))
+-      return <div className="full-loading">Opening selected place in 3D…</div>;
++      return <div className="full-loading">{t('Opening selected place in 3D…')}</div>;
+     return (
+-      <Suspense fallback={<div className="full-loading">Opening 3D explorer…</div>}>
++      <Suspense fallback={<div className="full-loading">{t('Opening 3D explorer…')}</div>}>
+         <ExplorerView
+           key={`${route.placeId ?? 'default'}:${workspaceRevision}`}
+           initialPlace={initialPlace}
+@@ -198,17 +236,17 @@ export default function App() {
+   }
+   if (route.view === 'project')
+     return (
+-      <Suspense fallback={<div className="full-loading">Loading project information…</div>}>
++      <Suspense fallback={<div className="full-loading">{t('Loading project information…')}</div>}>
+         <ProjectPage page={route.page} onClose={goMap} />
+       </Suspense>
+     );
+   return (
+     <main className="atlas-app" data-details={Boolean(selected)}>
+       <a className="skip-link" href="#atlas-map-region">
+-        Skip to map
++        {t('Skip to map')}
+       </a>
+       <Sidebar places={filtered} />
+-      <section className="map-workspace" id="atlas-map-region" aria-label="Interactive Leonida map">
++      <section className="map-workspace" id="atlas-map-region" aria-label={t('Interactive Leonida map')}>
+         <MapView
+           places={filtered}
+           layers={layers}
+@@ -218,28 +256,29 @@ export default function App() {
+           preferences={preferences}
+           onSelect={select}
+           onPlacePosition={placePosition}
++          onBackgroundTap={backgroundTap}
+         />
+         <div className="map-topbar">
+           <button
+             className="button sidebar-toggle"
+-            aria-label={sidebarOpen ? 'Hide sidebar' : 'Open sidebar'}
++            aria-label={sidebarOpen ? t('Hide sidebar') : t('Open sidebar')}
+             onClick={() => useUiStore.getState().setSidebar(!sidebarOpen)}
+           >
+             <Menu size={18} />
+-            <span>Explore</span>
++            <span>{t('Explore')}</span>
+           </button>
+           <div className="map-actions">
+             <button className="button" disabled={!ready} onClick={beginMarker}>
+               <MapPinPlus size={18} />
+-              <span>Add marker</span>
++              <span>{t('Add marker')}</span>
+             </button>
+             <button className="button" onClick={() => navigate('3d')}>
+               <Box size={18} />
+-              <span>3D explorer</span>
++              <span>{t('3D explorer')}</span>
+             </button>
+             <button
+               className="icon-button map-about"
+-              aria-label="About this atlas"
++              aria-label={t('About this atlas')}
+               onClick={() => navigate('about')}
+             >
+               <Info size={19} />
+@@ -250,7 +289,7 @@ export default function App() {
+           <div className="map-notice inline-error" role="alert">
+             {error}
+             <button className="text-button" onClick={() => location.reload()}>
+-              Reload
++              {t('Reload')}
+             </button>
+           </div>
+         )}
+@@ -259,16 +298,16 @@ export default function App() {
+             <MapPinPlus size={19} />
+             <span>
+               {editorMode === 'create'
+-                ? 'Click the map to place your marker'
+-                : 'Click a new position for this marker'}
++                ? t('Tap the map to place your marker')
++                : t('Tap a new position for this marker')}
+             </span>
+             <button
+               className="text-button"
+               onClick={() => useUiStore.getState().setEditorOpen(true)}
+             >
+-              Enter coordinates
++              {t('Enter coordinates')}
+             </button>
+-            <button className="icon-button" aria-label="Cancel placement" onClick={closeEditor}>
++            <button className="icon-button" aria-label={t('Cancel placement')} onClick={closeEditor}>
+               <X size={18} />
+             </button>
+           </div>
+@@ -277,7 +316,7 @@ export default function App() {
+       <Suspense
+         fallback={
+           <div className="loading-panel" role="status">
+-            Opening panel…
++            {t('Opening panel…')}
+           </div>
+         }
+       >
+diff --git a/src/app/Modal.tsx b/src/app/Modal.tsx
+index c51ef0e..9811bd4 100644
+--- a/src/app/Modal.tsx
++++ b/src/app/Modal.tsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useRef } from 'react';
+ import type { ReactNode } from 'react';
+ import { X } from 'lucide-react';
++import { t } from '../i18n';
+ 
+ export function Modal({
+   title,
+@@ -30,7 +31,7 @@ export function Modal({
+     >
+       <header className="panel-heading">
+         <h2>{title}</h2>
+-        <button className="icon-button" aria-label="Close dialog" onClick={onClose}>
++        <button className="icon-button" aria-label={t('Close dialog')} onClick={onClose}>
+           <X size={20} />
+         </button>
+       </header>
+diff --git a/src/app/Sidebar.tsx b/src/app/Sidebar.tsx
+index 9409bdd..6c0831e 100644
+--- a/src/app/Sidebar.tsx
++++ b/src/app/Sidebar.tsx
+@@ -17,15 +17,16 @@ import { useDomainStore, useMapStore, useUiStore } from '../stores/atlas';
+ import { SavedPlaces } from '../features/library/SavedPlaces';
+ import { Status } from './Status';
+ import { setAccountEntryTarget } from '../capabilities/extension-host';
++import { formatNumber, t } from '../i18n';
+ 
+ export const CATEGORIES: { id: Category | 'all'; name: string }[] = [
+-  { id: 'all', name: 'All places' },
+-  { id: 'region', name: 'Regions' },
+-  { id: 'landmark', name: 'Landmarks' },
+-  { id: 'nature', name: 'Nature' },
+-  { id: 'transport', name: 'Transport' },
+-  { id: 'business', name: 'Businesses' },
+-  { id: 'personal', name: 'Personal' },
++  { id: 'all', name: t('All places') },
++  { id: 'region', name: t('Regions') },
++  { id: 'landmark', name: t('Landmarks') },
++  { id: 'nature', name: t('Nature') },
++  { id: 'transport', name: t('Transport') },
++  { id: 'business', name: t('Businesses') },
++  { id: 'personal', name: t('Personal') },
+ ];
+ 
+ function LayerManager() {
+@@ -51,7 +52,7 @@ function LayerManager() {
+   return (
+     <div className="layer-manager">
+       <p className="panel-intro">
+-        Choose what appears on the map. Layers at the top draw above the others.
++        {t('Choose what appears on the map. Layers at the top draw above the others.')}
+       </p>
+       {ordered.map((layer, index) => (
+         <div className="layer-row" key={layer.id}>
+@@ -71,14 +72,14 @@ function LayerManager() {
+             />
+             <span className="layer-dot" style={{ background: layer.style.color }} />
+             <span>
+-              {layer.name}
+-              <small>{layer.description}</small>
++              {t(layer.name)}
++              <small>{layer.description ? t(layer.description) : null}</small>
+             </span>
+           </label>
+           <div>
+             <button
+               className="icon-button"
+-              aria-label={`Raise ${layer.name}`}
++              aria-label={t('Raise {name}', { name: t(layer.name) })}
+               disabled={index === 0}
+               onClick={() => move(layer.id, -1)}
+             >
+@@ -86,7 +87,7 @@ function LayerManager() {
+             </button>
+             <button
+               className="icon-button"
+-              aria-label={`Lower ${layer.name}`}
++              aria-label={t('Lower {name}', { name: t(layer.name) })}
+               disabled={index === ordered.length - 1}
+               onClick={() => move(layer.id, 1)}
+             >
+@@ -96,8 +97,7 @@ function LayerManager() {
+         </div>
+       ))}
+       <p className="empty-state">
+-        The basemap is a community reconstruction. Unmapped areas remain unknown; positions are
+-        approximate.
++        {t('The basemap is a community reconstruction. Unmapped areas remain unknown; positions are approximate.')}
+       </p>
+     </div>
+   );
+@@ -125,7 +125,7 @@ function Results({ places }: { places: Place[] }) {
+   return (
+     <>
+       <div className="filter-controls">
+-        <label htmlFor="category">Browse categories</label>
++        <label htmlFor="category">{t('Browse categories')}</label>
+         <select
+           id="category"
+           value={filters.category}
+@@ -148,11 +148,11 @@ function Results({ places }: { places: Place[] }) {
+                 useUiStore.getState().setFilters({ favoritesOnly: e.target.checked })
+               }
+             />
+-            Favorites
++            {t('Favorites')}
+           </label>
+           <select
+             className="compact-select"
+-            aria-label="Evidence filter"
++            aria-label={t('Evidence filter')}
+             value={filters.evidence}
+             onChange={(e) =>
+               useUiStore
+@@ -160,26 +160,26 @@ function Results({ places }: { places: Place[] }) {
+                 .setFilters({ evidence: e.target.value as 'all' | 'approximate' | 'uncertain' })
+             }
+           >
+-            <option value="all">All evidence</option>
+-            <option value="approximate">Named entries</option>
+-            <option value="uncertain">Uncertain entries</option>
++            <option value="all">{t('All evidence')}</option>
++            <option value="approximate">{t('Named entries')}</option>
++            <option value="uncertain">{t('Uncertain entries')}</option>
+           </select>
+         </div>
+       </div>
+       <div className="results-count">
+-        <span>{places.length.toLocaleString()} results</span>
++        <span>{t('{count} results', { count: formatNumber(places.length) })}</span>
+         <button className="text-button" onClick={() => useUiStore.getState().resetFilters()}>
+-          Reset filters
++          {t('Reset filters')}
+         </button>
+       </div>
+       {status === 'loading' ? (
+-        <p className="empty-state">Loading the public catalogue…</p>
++        <p className="empty-state">{t('Loading the public catalogue…')}</p>
+       ) : !places.length ? (
+         <p className="empty-state">
+-          No places match these filters. Try another name, region or tag.
++          {t('No places match these filters. Try another name, region or tag.')}
+         </p>
+       ) : (
+-        <div ref={resultList} className="place-results" aria-label="Search results">
++        <div ref={resultList} className="place-results" aria-label={t('Search results')}>
+           {places.slice(0, limit).map((place) => (
+             <button
+               className={`place-result ${selectedId === place.id ? 'active' : ''}`}
+@@ -188,17 +188,17 @@ function Results({ places }: { places: Place[] }) {
+             >
+               <MapPin size={19} />
+               <span>
+-                <strong>{place.title || 'Unnamed entry'}</strong>
++                <strong>{place.title || t('Unnamed entry')}</strong>
+                 <small>
+                   {!place.position
+-                    ? 'Unpositioned'
++                    ? t('Unpositioned')
+                     : place.evidence === 'personal'
+-                      ? 'Personal marker'
++                      ? t('Personal marker')
+                       : place.category === 'region'
+-                        ? 'Region · approximate'
++                        ? t('Region · approximate')
+                         : place.evidence === 'uncertain'
+-                          ? 'Uncertain · approximate'
+-                          : `${place.category} · approximate`}
++                          ? t('Uncertain · approximate')
++                          : t('{category} · approximate', { category: categoryLabel(place.category) })}
+                 </small>
+               </span>
+               <ChevronRight size={16} />
+@@ -215,7 +215,7 @@ function Results({ places }: { places: Place[] }) {
+             setLimit((n) => n + 50);
+           }}
+         >
+-          Show next {Math.min(50, places.length - limit)} places
++          {t('Show next {count} places', { count: Math.min(50, places.length - limit) })}
+         </button>
+       )}
+     </>
+@@ -227,15 +227,15 @@ export function Sidebar({ places }: { places: Place[] }) {
+   const open = useUiStore((s) => s.sidebarOpen);
+   const query = useUiStore((s) => s.filters.query);
+   return (
+-    <aside className="sidebar" data-open={open} aria-label="Atlas sidebar">
++    <aside className="sidebar" data-open={open} aria-label={t('Atlas sidebar')}>
+       <header className="brand-header">
+         <div>
+           <h1>LEONIDA ATLAS</h1>
+-          <p>GTA VI INDEPENDENT COMMUNITY ATLAS</p>
++          <p>{t('GTA VI INDEPENDENT COMMUNITY ATLAS')}</p>
+         </div>
+         <button
+           className="icon-button mobile-only"
+-          aria-label="Close sidebar"
++          aria-label={t('Close sidebar')}
+           onClick={() => useUiStore.getState().setSidebar(false)}
+         >
+           <X size={21} />
+@@ -247,22 +247,22 @@ export function Sidebar({ places }: { places: Place[] }) {
+           id="atlas-search"
+           type="search"
+           maxLength={250}
+-          placeholder="Search places, regions, tags"
+-          aria-label="Search places, regions, tags"
++          placeholder={t('Search places, regions, tags')}
++          aria-label={t('Search places, regions, tags')}
+           value={query}
+           onChange={(e) => {
+             useUiStore.getState().setFilters({ query: e.target.value });
+             useUiStore.getState().setTab('explore');
+           }}
+         />
+-        <kbd>/</kbd>
++        <kbd className="keyboard-hint">/</kbd>
+       </div>
+-      <nav className="sidebar-tabs" aria-label="Atlas tools">
++      <nav className="sidebar-tabs" aria-label={t('Atlas tools')}>
+         {(
+           [
+-            { id: 'explore', name: 'Explore', icon: Compass },
+-            { id: 'layers', name: 'Layers', icon: Layers },
+-            { id: 'saved', name: 'Saved', icon: Bookmark },
++            { id: 'explore', name: t('Explore'), icon: Compass },
++            { id: 'layers', name: t('Layers'), icon: Layers },
++            { id: 'saved', name: t('Saved'), icon: Bookmark },
+           ] as const
+         ).map((item) => (
+           <button
+@@ -294,17 +294,22 @@ export function Sidebar({ places }: { places: Place[] }) {
+               useUiStore.getState().setDialog('settings');
+             }}>
+             <Settings size={17} />
+-            Settings
++            {t('Settings')}
+           </button>
+           <button className="button" onClick={(event) => {
+               event.currentTarget.focus();
+               useUiStore.getState().setDialog('backup');
+             }}>
+             <Database size={17} />
+-            Backup
++            {t('Backup')}
+           </button>
+         </div>
+       </footer>
+     </aside>
+   );
+ }
++
++/** Localized category name for a place category id. */
++export function categoryLabel(category: string): string {
++  return CATEGORIES.find((c) => c.id === category)?.name ?? t(category);
++}
+diff --git a/src/app/Status.tsx b/src/app/Status.tsx
+index 08e6e8b..8d74144 100644
+--- a/src/app/Status.tsx
++++ b/src/app/Status.tsx
+@@ -1,5 +1,6 @@
+ import { CheckCircle2, Database, LoaderCircle, WifiOff, AlertCircle } from 'lucide-react';
+ import { hydrateUserData, usePersistenceStore } from '../stores/atlas';
++import { t } from '../i18n';
+ 
+ export function Status() {
+   const status = usePersistenceStore((s) => s.status);
+@@ -23,19 +24,19 @@ export function Status() {
+       <div>
+         <strong>
+           {status === 'loading'
+-            ? 'Opening local storage…'
++            ? t('Opening local storage…')
+             : status === 'saving'
+-              ? 'Saving to this device…'
++              ? t('Saving to this device…')
+               : status === 'error'
+-                ? 'Local storage needs attention'
++                ? t('Local storage needs attention')
+                 : offline
+-                  ? 'Offline · local data ready'
+-                  : 'Local data saved'}
++                  ? t('Offline · local data ready')
++                  : t('Local data saved')}
+         </strong>
+-        <small>{error || 'Your places stay on this device'}</small>
++        <small>{error ? t(error) : t('Your places stay on this device')}</small>
+         {status === 'error' && (
+           <button className="text-button" onClick={() => void hydrateUserData()}>
+-            Retry storage
++            {t('Retry storage')}
+           </button>
+         )}
+       </div>
+diff --git a/src/app/android.ts b/src/app/android.ts
+new file mode 100644
+index 0000000..993e70e
+--- /dev/null
++++ b/src/app/android.ts
+@@ -0,0 +1,26 @@
++/** Bridge to the Leonida Map Android shell (window.AtlasAndroid), when present. */
++interface AtlasAndroidBridge {
++  saveFile?: (name: string, base64: string) => void;
++  share?: (text: string) => void;
++}
++
++function bridge(): AtlasAndroidBridge | undefined {
++  return (window as unknown as { AtlasAndroid?: AtlasAndroidBridge }).AtlasAndroid;
++}
++
++export function isAndroidShell(): boolean {
++  return bridge() !== undefined;
++}
++
++export function canShareNatively(): boolean {
++  return typeof bridge()?.share === 'function';
++}
++
++export function shareNatively(text: string): void {
++  bridge()?.share?.(text);
++}
++
++/** Devices without a precise pointer (phones, tablets) get larger touch targets. */
++export function isCoarsePointer(): boolean {
++  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
++}
+diff --git a/src/app/atlas.css b/src/app/atlas.css
+index bd21130..2d1b326 100644
+--- a/src/app/atlas.css
++++ b/src/app/atlas.css
+@@ -1085,3 +1085,83 @@ h3 {
+   font-size: 1.6rem;
+   letter-spacing: 0.12em;
+ }
++
++/* ── Touch / Android ─────────────────────────────────────────────── */
++html {
++  -webkit-tap-highlight-color: transparent;
++}
++button,
++select,
++summary,
++a,
++.leaflet-container {
++  touch-action: manipulation;
++}
++.atlas-map-canvas,
++.atlas-map-marker,
++.map-topbar,
++.atlas-map-navigation,
++.sidebar-tabs,
++.place-result {
++  -webkit-user-select: none;
++  user-select: none;
++  -webkit-touch-callout: none;
++}
++@media (pointer: coarse) {
++  .keyboard-hint,
++  .keyboard-only {
++    display: none !important;
++  }
++  .button {
++    min-height: 44px;
++  }
++  .icon-button {
++    min-width: 44px;
++    min-height: 44px;
++  }
++  .text-button {
++    min-height: 40px;
++  }
++  .atlas-map-navigation button {
++    width: 48px;
++    height: 48px;
++  }
++  .atlas-cluster-face {
++    font-size: 14px;
++  }
++  .place-result {
++    min-height: 56px;
++  }
++  .sidebar-tabs button {
++    min-height: 46px;
++  }
++  .layer-row label,
++  .setting-row,
++  .check-label {
++    min-height: 44px;
++  }
++  .layer-row input[type='checkbox'],
++  .setting-row input[type='checkbox'],
++  .check-label input[type='checkbox'] {
++    width: 22px;
++    height: 22px;
++  }
++  /* 16px stops Android from zooming into focused fields and keeps text readable. */
++  input,
++  select,
++  textarea {
++    font-size: 16px;
++  }
++  .atlas-map-canvas .atlas-place-label {
++    font-size: 12px;
++  }
++  .leaflet-popup-content button {
++    min-height: 44px;
++  }
++}
++/* No sticky hover highlight after a tap. */
++@media (hover: none) {
++  .place-result:not(.active):hover {
++    background: none;
++  }
++}
+diff --git a/src/data/catalogue.ts b/src/data/catalogue.ts
+index 11d7b47..118ae06 100644
+--- a/src/data/catalogue.ts
++++ b/src/data/catalogue.ts
+@@ -13,6 +13,7 @@ import {
+   normalizeGtadbCatalogue,
+   type GtadbLandmark,
+ } from "../features/street-leonida/gtadb";
++import { t } from "../i18n";
+ 
+ function categoryFor(tags: readonly string[]): Category {
+   if (tags.some((tag) => ["natural", "agriculture"].includes(tag)))
+@@ -49,16 +50,20 @@ function landmarkToPlace(landmark: GtadbLandmark): Place {
+     id: landmark.id,
+     title:
+       landmark.inGameAddress.trim() ||
+-      `Unnamed community place (${landmark.id})`,
++      t("Unnamed community place ({id})", { id: landmark.id }),
+     description: [
+       landmark.inGameCoordinates
+-        ? "Approximate community-mapped position."
+-        : "No game position supplied; this record is searchable only.",
++        ? t("Approximate community-mapped position.")
++        : t("No game position supplied; this record is searchable only."),
+       uncertain
+-        ? `Source uncertainty: ${reasons.join(", ").replaceAll("-", " ")}.`
++        ? t("Source uncertainty: {reasons}.", {
++            reasons: reasons.map((reason) => t(reason.replaceAll("-", " "))).join(", "),
++          })
+         : "",
+       landmark.realWorldAddress
+-        ? `Real-world reference (analogue only): ${landmark.realWorldAddress}`
++        ? t("Real-world reference (analogue only): {address}", {
++            address: landmark.realWorldAddress,
++          })
+         : "",
+     ]
+       .filter(Boolean)
+diff --git a/src/features/editor/MarkerEditor.tsx b/src/features/editor/MarkerEditor.tsx
+index 2a942a9..6b7ea8b 100644
+--- a/src/features/editor/MarkerEditor.tsx
++++ b/src/features/editor/MarkerEditor.tsx
+@@ -5,6 +5,7 @@ import { markerToPlace } from '../../data/catalogue';
+ import { saveLocal, useMapStore, useUiStore, useUserStore } from '../../stores/atlas';
+ import { Modal } from '../../app/Modal';
+ import { CATEGORIES } from '../../app/Sidebar';
++import { t } from '../../i18n';
+ 
+ export default function MarkerEditor({
+   position,
+@@ -42,7 +43,7 @@ export default function MarkerEditor({
+       coords.y < -8000 ||
+       coords.y > 12000
+     ) {
+-      setError('Enter a title and coordinates within the map: X −16000 to 4000; Y −8000 to 12000.');
++      setError(t('Enter a title and coordinates within the map: X −16000 to 4000; Y −8000 to 12000.'));
+       return;
+     }
+     const now = new Date().toISOString();
+@@ -74,8 +75,8 @@ export default function MarkerEditor({
+     } else
+       setError(
+         conflict
+-          ? 'This marker changed elsewhere. Copy your draft, close this form and reopen the current marker before saving again.'
+-          : 'Marker could not be saved. Your draft is still here; retry after fixing local storage.',
++          ? t('This marker changed elsewhere. Copy your draft, close this form and reopen the current marker before saving again.')
++          : t('Marker could not be saved. Your draft is still here; retry after fixing local storage.'),
+       );
+   }
+   async function remove() {
+@@ -98,13 +99,13 @@ export default function MarkerEditor({
+       setDeleting(false);
+       setError(
+         conflict
+-          ? 'The marker or its note changed elsewhere. Close and reopen this marker before deleting.'
+-          : 'Could not delete this marker. Check local storage and retry.',
++          ? t('The marker or its note changed elsewhere. Close and reopen this marker before deleting.')
++          : t('Could not delete this marker. Check local storage and retry.'),
+       );
+     }
+   }
+   return (
+-    <Modal title={marker ? 'Edit personal marker' : 'New personal marker'} onClose={onClose}>
++    <Modal title={marker ? t('Edit personal marker') : t('New personal marker')} onClose={onClose}>
+       <form
+         className="editor-form"
+         onSubmit={(e) => {
+@@ -113,9 +114,9 @@ export default function MarkerEditor({
+         }}
+       >
+         <p className="panel-intro">
+-          This marker is yours. It is stored locally and does not change the public map.
++          {t('This marker is yours. It is stored locally and does not change the public map.')}
+         </p>
+-        <label htmlFor="marker-title">Title</label>
++        <label htmlFor="marker-title">{t('Title')}</label>
+         <input
+           id="marker-title"
+           value={title}
+@@ -124,7 +125,7 @@ export default function MarkerEditor({
+           onChange={(e) => setTitle(e.target.value)}
+           autoFocus
+         />
+-        <label htmlFor="marker-description">Description</label>
++        <label htmlFor="marker-description">{t('Description')}</label>
+         <textarea
+           id="marker-description"
+           value={description}
+@@ -134,7 +135,7 @@ export default function MarkerEditor({
+         />
+         <div className="form-grid">
+           <div>
+-            <label htmlFor="marker-category">Category</label>
++            <label htmlFor="marker-category">{t('Category')}</label>
+             <select
+               id="marker-category"
+               value={category}
+@@ -148,21 +149,21 @@ export default function MarkerEditor({
+             </select>
+           </div>
+           <div>
+-            <label htmlFor="marker-icon">Icon</label>
++            <label htmlFor="marker-icon">{t('Icon')}</label>
+             <select
+               id="marker-icon"
+               value={icon}
+               onChange={(e) => setIcon(e.target.value as PersonalMarker['icon'])}
+             >
+-              <option value="pin">Pin</option>
+-              <option value="star">Star</option>
+-              <option value="flag">Flag</option>
++              <option value="pin">{t('Pin')}</option>
++              <option value="star">{t('Star')}</option>
++              <option value="flag">{t('Flag')}</option>
+             </select>
+           </div>
+         </div>
+         <div className="form-grid">
+           <div>
+-            <label htmlFor="marker-x">Game X</label>
++            <label htmlFor="marker-x">{t('Game X')}</label>
+             <input
+               id="marker-x"
+               type="number"
+@@ -175,7 +176,7 @@ export default function MarkerEditor({
+             />
+           </div>
+           <div>
+-            <label htmlFor="marker-y">Game Y</label>
++            <label htmlFor="marker-y">{t('Game Y')}</label>
+             <input
+               id="marker-y"
+               type="number"
+@@ -195,10 +196,10 @@ export default function MarkerEditor({
+         )}
+         <div className="button-row">
+           <button type="submit" className="button primary" disabled={busy}>
+-            {busy ? 'Saving…' : 'Save marker'}
++            {busy ? t('Saving…') : t('Save marker')}
+           </button>
+           <button type="button" className="button" onClick={onClose}>
+-            Cancel
++            {t('Cancel')}
+           </button>
+         </div>
+         {marker && !deleting && (
+@@ -208,14 +209,13 @@ export default function MarkerEditor({
+             disabled={busy}
+             onClick={() => setDeleting(true)}
+           >
+-            Delete marker
++            {t('Delete marker')}
+           </button>
+         )}
+         {deleting && (
+           <div className="delete-confirm">
+             <p>
+-              Delete this marker and its note? It will also be removed from favorites and
+-              collections.
++              {t('Delete this marker and its note? It will also be removed from favorites and collections.')}
+             </p>
+             <button
+               type="button"
+@@ -223,7 +223,7 @@ export default function MarkerEditor({
+               disabled={busy}
+               onClick={() => void remove()}
+             >
+-              Confirm deletion
++              {t('Confirm deletion')}
+             </button>
+           </div>
+         )}
+diff --git a/src/features/explorer/ExplorerView.tsx b/src/features/explorer/ExplorerView.tsx
+index 1df721e..ef61276 100644
+--- a/src/features/explorer/ExplorerView.tsx
++++ b/src/features/explorer/ExplorerView.tsx
+@@ -10,6 +10,7 @@ import {
+ import { mountExplorer } from './mount-explorer';
+ import { projectPath } from './public-path';
+ import { resolveExplorerEntry } from './initial-entry';
++import { t } from '../../i18n';
+ import RegionalResearch from '../library/RegionalResearch';
+ import './explorer.css';
+ 
+@@ -100,44 +101,44 @@ export default function ExplorerView({
+         <canvas
+           data-walk-canvas=""
+           tabIndex={-1}
+-          aria-label="Three-dimensional community reconstruction of Leonida"
++          aria-label={t('Three-dimensional community reconstruction of Leonida')}
+         />
+         <header className="explorer-toolbar">
+           <div>
+-            <span className="explorer-kicker">COMMUNITY RECONSTRUCTION</span>
+-            <h1>Explore Leonida</h1>
++            <span className="explorer-kicker">{t('COMMUNITY RECONSTRUCTION')}</span>
++            <h1>{t('Explore Leonida')}</h1>
+           </div>
+-          <nav aria-label="Explorer tools">
++          <nav aria-label={t('Explorer tools')}>
+             <button type="button" data-start-walking="">
+-              Resume walking
++              {t('Resume walking')}
+             </button>
+             <button type="button" data-open-walk-map="">
+-              Travel map <kbd>M</kbd>
++              {t('Travel map')} <kbd>M</kbd>
+             </button>
+             <button type="button" data-open-walk-evidence="">
+-              Evidence
++              {t('Evidence')}
+             </button>
+             <button type="button" onClick={onClose}>
+-              Back to atlas
++              {t('Back to atlas')}
+             </button>
+           </nav>
+         </header>
+         <div className="explorer-loading" data-walk-loading="" role="status">
+-          Building Leonida…
++          {t('Building Leonida…')}
+         </div>
+         <div className="explorer-unavailable" data-walk-unsupported="" role="status" hidden>
+-          <h2>3D view unavailable</h2>
+-          <p>The renderer could not start. Your local atlas and saved work remain available.</p>
++          <h2>{t('3D view unavailable')}</h2>
++          <p>{t('The renderer could not start. Your local atlas and saved work remain available.')}</p>
+           <button type="button" onClick={onClose}>
+-            Return to the atlas
++            {t('Return to the atlas')}
+           </button>
+           <button type="button" data-open-walk-evidence="">
+-            Read source notes
++            {t('Read source notes')}
+           </button>
+         </div>
+         <div className="explorer-hud" data-walk-hud="">
+           <strong data-walk-zone="">{entry.regionName}</strong>
+-          <span data-walk-zone-detail="">Approximate community reconstruction</span>
++          <span data-walk-zone-detail="">{t('Approximate community reconstruction')}</span>
+           <small data-walk-hud-coordinates="">GTADB frame</small>
+           <b data-walk-heading="">N</b>
+         </div>
+@@ -149,49 +150,49 @@ export default function ExplorerView({
+           hidden={(!initialPlace && !requestedPlaceId) || Boolean(entry.destination)}
+         >
+           {initialPlace && !entry.destination
+-            ? `${initialPlace.title} has no mapped position. The explorer starts in Vice City.`
++            ? t('{title} has no mapped position. The explorer starts in Vice City.', { title: initialPlace.title })
+             : requestedPlaceId && !initialPlace
+-              ? 'The selected place is unavailable in this browser. The explorer starts in Vice City.'
++              ? t('The selected place is unavailable in this browser. The explorer starts in Vice City.')
+               : ''}
+         </p>
+-        <div className="explorer-zoom" aria-label="Camera zoom">
+-          <button type="button" data-walk-zoom-in="" aria-label="Zoom camera in">
++        <div className="explorer-zoom" aria-label={t('Camera zoom')}>
++          <button type="button" data-walk-zoom-in="" aria-label={t('Zoom camera in')}>
+             +
+           </button>
+           <output data-walk-zoom-value="">100%</output>
+-          <button type="button" data-walk-zoom-out="" aria-label="Zoom camera out">
++          <button type="button" data-walk-zoom-out="" aria-label={t('Zoom camera out')}>
+             −
+           </button>
+         </div>
+         <p className="explorer-controls-hint">
+-          <kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>E</kbd> explore
++          <kbd>WASD</kbd> {t('move')} · <kbd>Shift</kbd> {t('run')} · <kbd>E</kbd> {t('explore')}
+         </p>
+         <p className="explorer-lock-hint" data-walk-lock-hint="" hidden>
+-          Click the scene to look around. Esc releases the pointer.
++          {t('Click the scene to look around. Esc releases the pointer.')}
+         </p>
+         <button className="explorer-prompt" type="button" data-walk-prompt="" hidden>
+-          <kbd>E</kbd> Explore <span data-walk-prompt-title="" />
++          <kbd>E</kbd> {t('Explore')} <span data-walk-prompt-title="" />
+         </button>
+         <div
+           className="explorer-touch"
+           data-walk-mobile-controls=""
+           role="group"
+-          aria-label="Touch movement controls"
++          aria-label={t('Touch movement controls')}
+         >
+-          <div data-walk-joystick="" role="group" aria-label="Analog movement">
++          <div data-walk-joystick="" role="group" aria-label={t('Analog movement')}>
+             <span data-walk-joystick-knob="" aria-hidden="true" />
+-            <small>MOVE</small>
++            <small>{t('MOVE')}</small>
+           </div>
+-          <div data-walk-look-pad="" role="group" aria-label="Drag to look around">
+-            <small>DRAG TO LOOK</small>
++          <div data-walk-look-pad="" role="group" aria-label={t('Drag to look around')}>
++            <small>{t('DRAG TO LOOK')}</small>
+           </div>
+           <button type="button" data-walk-interact="" disabled>
+-            Explore
++            {t('Explore')}
+           </button>
+         </div>
+         <details className="explorer-buttons" data-walk-button-controls="">
+-          <summary>Button controls</summary>
+-          <div role="group" aria-label="Movement buttons">
++          <summary>{t('Button controls')}</summary>
++          <div role="group" aria-label={t('Movement buttons')}>
+             {(['forward', 'left', 'backward', 'right'] as const).map((direction, i) => (
+               <button
+                 key={direction}
+@@ -203,7 +204,7 @@ export default function ExplorerView({
+               </button>
+             ))}
+           </div>
+-          <div role="group" aria-label="Look buttons">
++          <div role="group" aria-label={t('Look buttons')}>
+             {(['up', 'left', 'down', 'right'] as const).map((direction) => (
+               <button
+                 key={direction}
+@@ -228,8 +229,8 @@ export default function ExplorerView({
+         >
+           <header>
+             <div>
+-              <span className="explorer-kicker">3D TRAVEL</span>
+-              <h2 id="explorer-map-title">Choose a destination</h2>
++              <span className="explorer-kicker">{t('3D TRAVEL')}</span>
++              <h2 id="explorer-map-title">{t('Choose a destination')}</h2>
+             </div>
+             <div className="explorer-map-header-actions">
+               <button
+@@ -239,10 +240,10 @@ export default function ExplorerView({
+                 aria-expanded={destinationsOpen}
+                 onClick={() => setDestinationsOpen(!destinationsOpen)}
+               >
+-                Destinations
++                {t('Destinations')}
+               </button>
+               <button type="button" data-close-walk-map="">
+-                Back to 3D
++                {t('Back to 3D')}
+               </button>
+             </div>
+           </header>
+@@ -252,22 +253,22 @@ export default function ExplorerView({
+                 <svg
+                   data-walk-map-svg=""
+                   role="group"
+-                  aria-label="Interactive community evidence map"
++                  aria-label={t('Interactive community evidence map')}
+                 />
+               </div>
+-              <div className="explorer-map-tools" aria-label="Travel map controls">
+-                <button type="button" data-walk-map-zoom-in="" aria-label="Zoom map in">
++              <div className="explorer-map-tools" aria-label={t('Travel map controls')}>
++                <button type="button" data-walk-map-zoom-in="" aria-label={t('Zoom map in')}>
+                   +
+                 </button>
+                 <output data-walk-map-zoom-value="">100%</output>
+-                <button type="button" data-walk-map-zoom-out="" aria-label="Zoom map out">
++                <button type="button" data-walk-map-zoom-out="" aria-label={t('Zoom map out')}>
+                   −
+                 </button>
+                 <button type="button" data-walk-map-zoom-reset="">
+-                  Fit
++                  {t('Fit')}
+                 </button>
+                 <button type="button" data-walk-map-center-player="">
+-                  My position
++                  {t('My position')}
+                 </button>
+               </div>
+               <div className="explorer-map-pose">
+@@ -281,7 +282,7 @@ export default function ExplorerView({
+             <aside
+               id="explorer-destinations"
+               className="explorer-destinations"
+-              aria-label="Travel destinations"
++              aria-label={t('Travel destinations')}
+             >
+               <button
+                 className="explorer-destinations-close"
+@@ -293,23 +294,23 @@ export default function ExplorerView({
+                     ?.focus();
+                 }}
+               >
+-                Close destinations
++                {t('Close destinations')}
+               </button>
+               <p data-walk-map-fallback-note="" role="status" hidden>
+-                3D travel is unavailable; evidence browsing remains available.
++                {t('3D travel is unavailable; evidence browsing remains available.')}
+               </p>
+               <label>
+-                Search the catalogue
++                {t('Search the catalogue')}
+                 <input
+                   type="search"
+                   data-walk-map-search=""
+-                  aria-label="Search GTADB places"
+-                  placeholder="Place, tag or marker ID…"
++                  aria-label={t('Search GTADB places')}
++                  placeholder={t('Place, tag or marker ID…')}
+                   autoComplete="off"
+                 />
+               </label>
+               <details open>
+-                <summary>Six documented regions</summary>
++                <summary>{t('Six documented regions')}</summary>
+                 <div className="explorer-regions">
+                   {regions.map((region) => (
+                     <button key={region.slug} type="button" data-walk-region={region.slug}>
+@@ -319,7 +320,7 @@ export default function ExplorerView({
+                   ))}
+                 </div>
+               </details>
+-              <div className="explorer-layer-toggles" aria-label="Evidence visibility">
++              <div className="explorer-layer-toggles" aria-label={t('Evidence visibility')}>
+                 <button type="button" data-walk-map-layer-toggle="supported" aria-pressed="true">
+                   <span data-walk-map-toggle-state="">Hide</span> named evidence
+                 </button>
+@@ -328,21 +329,20 @@ export default function ExplorerView({
+                 </button>
+               </div>
+               <output data-walk-map-search-summary="" aria-live="polite">
+-                Loading local catalogue…
++                {t('Loading local catalogue…')}
+               </output>
+               <button type="button" data-walk-map-search-clear="" hidden>
+-                Clear
++                {t('Clear')}
+               </button>
+               <div
+                 className="explorer-search-results"
+                 data-walk-map-search-results=""
+-                aria-label="GTADB search results"
++                aria-label={t('GTADB search results')}
+               />
+               <p data-walk-map-caveat="">
+-                Tap a point to travel. Drag to pan; scroll or pinch to zoom. Unpositioned records
+-                remain searchable.
++                {t('Tap a point to travel. Drag to pan; scroll or pinch to zoom. Unpositioned records remain searchable.')}
+               </p>
+-              <a href={projectPath('credits')}>Sources and credits</a>
++              <a href={projectPath('credits')}>{t('Sources and credits')}</a>
+             </aside>
+           </div>
+           <footer>
+@@ -356,17 +356,15 @@ export default function ExplorerView({
+           aria-labelledby="explorer-evidence-title"
+         >
+           <header>
+-            <h2 id="explorer-evidence-title">What is known</h2>
++            <h2 id="explorer-evidence-title">{t('What is known')}</h2>
+             <button type="button" data-close-walk-evidence="">
+-              Close
++              {t('Close')}
+             </button>
+           </header>
+           <div className="explorer-dialog-copy">
+             <RegionalResearch travel="explorer" />
+             <p>
+-              Rockstar visual evidence can establish official identity or existence. GTADB / Map GTA
+-              supplies community-estimated placement. Geometry between evidence points is an
+-              editorial reconstruction.
++              {t('Rockstar visual evidence can establish official identity or existence. GTADB / Map GTA supplies community-estimated placement. Geometry between evidence points is an editorial reconstruction.')}
+             </p>
+             <dl>
+               <dt>CONFIRMED</dt>
+@@ -377,25 +375,22 @@ export default function ExplorerView({
+               <dd>Community-estimated placement or reconstructed geometry.</dd>
+               <dt>UNKNOWN</dt>
+               <dd>
+-                Missing names, missing coverage and source flags remain visible as uncertainty; they
+-                do not become confirmed geography.
++                {t('Missing names, missing coverage and source flags remain visible as uncertainty; they do not become confirmed geography.')}
+               </dd>
+             </dl>
+             <p>
+-              Procedural geometry and generated material or vegetation studies are reconstruction
+-              assets, not extracted GTA VI game assets.
++              {t('Procedural geometry and generated material or vegetation studies are reconstruction assets, not extracted GTA VI game assets.')}
+             </p>
+             <a
+               href="https://www.rockstargames.com/VI/media/screenshots"
+               target="_blank"
+               rel="noreferrer"
+             >
+-              Rockstar visual references
++              {t('Rockstar visual references')}
+             </a>
+             <Attribution />
+             <p>
+-              Not affiliated with, endorsed by or sponsored by Rockstar Games or Take-Two
+-              Interactive.
++              {t('Not affiliated with, endorsed by or sponsored by Rockstar Games or Take-Two Interactive.')}
+             </p>
+           </div>
+         </dialog>
+@@ -406,10 +401,10 @@ export default function ExplorerView({
+         >
+           <header>
+             <h2 id="explorer-scene-title" data-walk-scene-title="">
+-              Documented scene
++              {t('Documented scene')}
+             </h2>
+             <button type="button" data-close-walk-scene="">
+-              Close discovery
++              {t('Close discovery')}
+             </button>
+           </header>
+           <div className="explorer-dialog-copy">
+@@ -420,10 +415,9 @@ export default function ExplorerView({
+             </p>
+             <p data-walk-scene-description="" />
+             <p>
+-              Source identity and appearance are documented; nearby hotspot placement and
+-              interpolated geometry remain approximate.
++              {t('Source identity and appearance are documented; nearby hotspot placement and interpolated geometry remain approximate.')}
+             </p>
+-            <a href={projectPath('documentation')}>Read the methodology</a>
++            <a href={projectPath('documentation')}>{t('Read the methodology')}</a>
+             {' · '}
+             <a
+               data-walk-scene-source=""
+@@ -431,7 +425,7 @@ export default function ExplorerView({
+               target="_blank"
+               rel="noreferrer"
+             >
+-              Open cited source
++              {t('Open cited source')}
+             </a>
+           </div>
+         </dialog>
+diff --git a/src/features/library/BackupDialog.tsx b/src/features/library/BackupDialog.tsx
+index 92ba956..a623622 100644
+--- a/src/features/library/BackupDialog.tsx
++++ b/src/features/library/BackupDialog.tsx
+@@ -10,6 +10,7 @@ import {
+   useWorkspaceStore,
+ } from '../../stores/atlas';
+ import { Modal } from '../../app/Modal';
++import { t } from '../../i18n';
+ 
+ export default function BackupDialog({ onClose }: { onClose: () => void }) {
+   const ready = usePersistenceStore((s) => s.ready);
+@@ -28,9 +29,9 @@ export default function BackupDialog({ onClose }: { onClose: () => void }) {
+       anchor.download = `leonida-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+       anchor.click();
+       setTimeout(() => URL.revokeObjectURL(url), 1000);
+-      setMessage('Backup downloaded. Store it somewhere safe.');
++      setMessage(t('Backup exported. Store it somewhere safe.'));
+     } catch {
+-      setError('Could not read local data for export. Retry after checking storage.');
++      setError(t('Could not read local data for export. Retry after checking storage.'));
+     }
+   }
+   async function inspect(file: File | undefined) {
+@@ -39,14 +40,14 @@ export default function BackupDialog({ onClose }: { onClose: () => void }) {
+     setMessage('');
+     if (!file) return;
+     if (file.size > MAX_BACKUP_BYTES) {
+-      setError('This file exceeds the 10 MB backup limit.');
++      setError(t('This file exceeds the 10 MB backup limit.'));
+       return;
+     }
+     try {
+       setPreview(parseBackup(JSON.parse(await file.text())));
+     } catch (error) {
+       setError(
+-        error instanceof Error ? error.message : 'Invalid backup file. No data was changed.',
++        error instanceof Error ? t(error.message) : t('Invalid backup file. No data was changed.'),
+       );
+     }
+   }
+@@ -57,22 +58,22 @@ export default function BackupDialog({ onClose }: { onClose: () => void }) {
+     setBusy(false);
+     if (ok) {
+       setPreview(null);
+-      setMessage('Backup merged. Your local data is saved.');
+-    } else setError('Import failed. Existing data is preserved. Retry after checking storage.');
++      setMessage(t('Backup merged. Your local data is saved.'));
++    } else setError(t('Import failed. Existing data is preserved. Retry after checking storage.'));
+   }
+   return (
+-    <Modal title="Your local backup" onClose={onClose}>
++    <Modal title={t('Your local backup')} onClose={onClose}>
+       <p className="panel-intro">
+-        Export your favorites, collections, notes, markers and preferences. No account is needed.
++        {t('Export your favorites, collections, notes, markers and preferences. No account is needed.')}
+       </p>
+       <button className="button primary" disabled={!ready} onClick={() => void exportData()}>
+         <Download size={18} />
+-        Export backup
++        {t('Export backup')}
+       </button>
+       <section className="detail-section">
+         <label className="file-label" htmlFor="backup-file">
+           <Upload size={18} />
+-          Import a backup
++          {t('Import a backup')}
+         </label>
+         <input
+           id="backup-file"
+@@ -82,25 +83,28 @@ export default function BackupDialog({ onClose }: { onClose: () => void }) {
+           onChange={(e) => void inspect(e.target.files?.[0])}
+         />
+         <p className="help-text">
+-          Versioned JSON · up to 10 MB. Review the contents before merging. Existing entries are
+-          kept; newer matching entries are updated.
++          {t('Versioned JSON · up to 10 MB. Review the contents before merging. Existing entries are kept; newer matching entries are updated.')}
+         </p>
+       </section>
+       {preview && (
+-        <section className="backup-preview" aria-label="Backup preview">
+-          <h3>Ready to merge</h3>
++        <section className="backup-preview" aria-label={t('Backup preview')}>
++          <h3>{t('Ready to merge')}</h3>
+           <p>
+-            {preview.favorites.length} favorites · {preview.collections.length} collections ·{' '}
+-            {preview.notes.length} notes · {preview.markers.length} markers
++            {t('{favorites} favorites · {collections} collections · {notes} notes · {markers} markers', {
++              favorites: preview.favorites.length,
++              collections: preview.collections.length,
++              notes: preview.notes.length,
++              markers: preview.markers.length,
++            })}
+           </p>
+           <p className="help-text">
+-            Imported display preferences will replace current preferences.
++            {t('Imported display preferences will replace current preferences.')}
+           </p>
+           <button className="button primary" disabled={busy} onClick={() => void merge()}>
+-            {busy ? 'Importing…' : 'Merge backup'}
++            {busy ? t('Importing…') : t('Merge backup')}
+           </button>
+           <button className="text-button" onClick={() => setPreview(null)}>
+-            Cancel import
++            {t('Cancel import')}
+           </button>
+         </section>
+       )}
+diff --git a/src/features/library/PlaceDetails.tsx b/src/features/library/PlaceDetails.tsx
+index 5e87694..a27f652 100644
+--- a/src/features/library/PlaceDetails.tsx
++++ b/src/features/library/PlaceDetails.tsx
+@@ -27,20 +27,25 @@ import {
+ } from "./note-draft";
+ import { getResearchForPlace } from "../street-leonida/leonida-research";
+ import RegionalResearch from "./RegionalResearch";
++import { formatNumber, t } from "../../i18n";
++import { categoryLabel } from "../../app/Sidebar";
++import { canShareNatively, shareNatively } from "../../app/android";
+ 
+ function SafeCodes({ safe }: { safe: SafeInfo }) {
+   // Mounted with key={place.id}, so the reveal resets whenever another place is selected.
+   const [shown, setShown] = useState(false);
+   return (
+-    <section className="detail-section safe-codes" aria-label="Keypad code">
++    <section className="detail-section safe-codes" aria-label={t('Keypad code')}>
+       <p className="evidence-label">
+-        {safe.kind === "safe"
+-          ? "Safe"
+-          : safe.kind === "door"
+-            ? "Door"
+-            : "Computer"}{" "}
+-        code · {safe.status}
+-        {safe.status === "conflicting" ? " (sources disagree)" : ""}
++        {t(
++          safe.kind === "safe"
++            ? "Safe code · {status}"
++            : safe.kind === "door"
++              ? "Door code · {status}"
++              : "Computer code · {status}",
++          { status: t(safe.status) },
++        )}
++        {safe.status === "conflicting" ? t(" (sources disagree)") : ""}
+       </p>
+       <button
+         className="button"
+@@ -48,7 +53,7 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
+         onClick={() => setShown((v) => !v)}
+       >
+         {shown ? <EyeOff size={16} /> : <Eye size={16} />}
+-        {shown ? "Hide code (spoiler)" : "Show code (spoiler)"}
++        {shown ? t("Hide code (spoiler)") : t("Show code (spoiler)")}
+       </button>
+       {shown && (
+         <>
+@@ -56,9 +61,9 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
+             <code>{safe.code}</code>
+           </p>
+           {safe.altCodes.length > 0 && (
+-            <p>Other reported: {safe.altCodes.join(", ")}</p>
++            <p>{t("Other reported: {codes}", { codes: safe.altCodes.join(", ") })}</p>
+           )}
+-          {safe.clue && <p className="description">Clue: {safe.clue}</p>}
++          {safe.clue && <p className="description">{t("Clue: {clue}", { clue: safe.clue })}</p>}
+         </>
+       )}
+     </section>
+@@ -139,6 +144,19 @@ export default function PlaceDetails({ place }: { place: Place }) {
+     );
+   }
+   async function share() {
++    if (canShareNatively()) {
++      const coords = place.position
++        ? ` (${place.position.x.toFixed(0)}, ${place.position.y.toFixed(0)})`
++        : "";
++      const lines = [
++        `📍 ${place.title}${coords}`,
++        place.region ? `${t("Region")}: ${place.region}` : "",
++        place.description ?? "",
++        "Leonida Atlas",
++      ].filter(Boolean);
++      shareNatively(lines.join("\n"));
++      return;
++    }
+     const url = new URL(window.location.href);
+     url.search = "";
+     url.hash = "";
+@@ -151,14 +169,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
+     }
+   }
+   return (
+-    <aside className="detail-panel" aria-label="Place details">
++    <aside className="detail-panel" aria-label={t("Place details")}>
+       <header className="panel-heading">
+         <span className="eyebrow">
+-          {isPersonal ? "PERSONAL PLACE" : "PLACE DETAILS"}
++          {isPersonal ? t("PERSONAL PLACE") : t("PLACE DETAILS")}
+         </span>
+         <button
+           className="icon-button"
+-          aria-label="Close place details"
++          aria-label={t("Close place details")}
+           onClick={() => useMapStore.getState().select(null)}
+         >
+           <X size={20} />
+@@ -171,12 +189,12 @@ export default function PlaceDetails({ place }: { place: Place }) {
+         </div>
+         <p className="evidence-label">
+           {isPersonal
+-            ? "Personal marker · on this device"
++            ? t("Personal marker · on this device")
+             : !place.position
+-              ? "No mapped position"
++              ? t("No mapped position")
+               : place.evidence === "uncertain"
+-                ? "Uncertain entry · approximate placement"
+-                : "Community placement · approximate"}
++                ? t("Uncertain entry · approximate placement")
++                : t("Community placement · approximate")}
+         </p>
+         <button
+           disabled={!ready}
+@@ -186,7 +204,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+           }
+         >
+           <Star size={18} fill={favorite ? "currentColor" : "none"} />
+-          {favorite ? "Saved to favorites" : "Add to favorites"}
++          {favorite ? t("Saved to favorites") : t("Add to favorites")}
+         </button>
+         {place.description && (
+           <p className="description">{place.description}</p>
+@@ -194,18 +212,18 @@ export default function PlaceDetails({ place }: { place: Place }) {
+         {place.safe && <SafeCodes key={place.id} safe={place.safe} />}
+         <dl className="place-meta">
+           <div>
+-            <dt>Category</dt>
+-            <dd>{place.category}</dd>
++            <dt>{t("Category")}</dt>
++            <dd>{categoryLabel(place.category)}</dd>
+           </div>
+           {place.region && (
+             <div>
+-              <dt>Region</dt>
++              <dt>{t("Region")}</dt>
+               <dd>{place.region}</dd>
+             </div>
+           )}
+           {place.position && (
+             <div>
+-              <dt>Game coordinates</dt>
++              <dt>{t("Game coordinates")}</dt>
+               <dd>
+                 {place.position.x.toFixed(1)}, {place.position.y.toFixed(1)}
+               </dd>
+@@ -228,14 +246,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
+         )}
+         {research && <RegionalResearch region={research.region.slug} />}
+         <section className="detail-section">
+-          <label htmlFor="place-note">Notes</label>
++          <label htmlFor="place-note">{t("Notes")}</label>
+           <textarea
+             id="place-note"
+             rows={5}
+             maxLength={100000}
+             value={draft.text}
+             disabled={!ready}
+-            placeholder="Add notes about this place…"
++            placeholder={t("Add notes about this place…")}
+             onChange={(e) => {
+               const text = e.currentTarget.value;
+               setDraft((current) => ({ ...current, text, dirty: true }));
+@@ -246,28 +264,27 @@ export default function PlaceDetails({ place }: { place: Place }) {
+             }}
+           />
+           <div className="row-between">
+-            <small>{draft.text.length.toLocaleString()} / 100,000</small>
++            <small>{formatNumber(draft.text.length)} / {formatNumber(100000)}</small>
+             <button
+               className="text-button"
+               disabled={!ready || noteBusy || draft.conflict}
+               onClick={() => void saveNote()}
+             >
+               {noteBusy ? (
+-                "Saving…"
++                t("Saving…")
+               ) : noteSaved ? (
+                 <>
+                   <Check size={14} />
+-                  Saved
++                  {t("Saved")}
+                 </>
+               ) : (
+-                "Save note"
++                t("Save note")
+               )}
+             </button>
+           </div>
+           {draft.conflict && (
+             <div className="inline-error" role="alert">
+-              This note changed elsewhere or could not be saved. Your draft is
+-              preserved here. Copy it before loading the latest saved note.
++              {t("This note changed elsewhere or could not be saved. Your draft is preserved here. Copy it before loading the latest saved note.")}
+               <button
+                 className="text-button"
+                 onClick={() => {
+@@ -280,13 +297,13 @@ export default function PlaceDetails({ place }: { place: Place }) {
+                   setNoteSaved(false);
+                 }}
+               >
+-                Load saved note
++                {t("Load saved note")}
+               </button>
+             </div>
+           )}
+         </section>
+         <section className="detail-section">
+-          <label htmlFor="place-collection">Add to collection</label>
++          <label htmlFor="place-collection">{t("Add to collection")}</label>
+           <select
+             id="place-collection"
+             disabled={!ready || collections.length === 0}
+@@ -295,8 +312,8 @@ export default function PlaceDetails({ place }: { place: Place }) {
+           >
+             <option value="">
+               {collections.length
+-                ? "Select a collection…"
+-                : "Create a collection in Saved"}
++                ? t("Select a collection…")
++                : t("Create a collection in Saved")}
+             </option>
+             {collections.map((c) => (
+               <option key={c.id} value={c.id}>
+@@ -312,7 +329,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+                 {c.name}
+                 <button
+                   className="icon-button"
+-                  aria-label={`Remove from ${c.name}`}
++                  aria-label={t("Remove from {name}", { name: c.name })}
+                   onClick={() =>
+                     void saveLocal(() =>
+                       atlasRepository.removeCollectionPlace(c.id, place.id),
+@@ -332,7 +349,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+               onClick={() => useUiStore.getState().setEditorOpen(true)}
+             >
+               <Pencil size={16} />
+-              Edit marker
++              {t("Edit marker")}
+             </button>
+             <button
+               className="button"
+@@ -343,12 +360,16 @@ export default function PlaceDetails({ place }: { place: Place }) {
+               }}
+             >
+               <Move size={16} />
+-              Move
++              {t("Move")}
+             </button>
+           </div>
+         ) : (
+           <button className="text-button" onClick={() => void share()}>
+-            {copied ? "Link copied" : "Copy place link"}
++            {canShareNatively()
++              ? t("Share place")
++              : copied
++                ? t("Link copied")
++                : t("Copy place link")}
+           </button>
+         )}
+       </div>
+diff --git a/src/features/library/RegionalResearch.tsx b/src/features/library/RegionalResearch.tsx
+index fb5999d..0b81f1a 100644
+--- a/src/features/library/RegionalResearch.tsx
++++ b/src/features/library/RegionalResearch.tsx
+@@ -8,6 +8,7 @@ import {
+   RESEARCH_SOURCES,
+ } from "../street-leonida/leonida-research";
+ import "./regional-research.css";
++import { t } from "../../i18n";
+ 
+ interface RegionalResearchProps {
+   /** Omit to show all six region groups in the explorer's existing Evidence dialog. */
+@@ -25,22 +26,21 @@ export default function RegionalResearch({
+     : RESEARCH_REGIONS;
+   return (
+     <section className="regional-research" aria-labelledby={headingId}>
+-      <h3 id={headingId}>Discover Leonida</h3>
++      <h3 id={headingId}>{t("Discover Leonida")}</h3>
+       <p className="regional-research-intro">
+-        {region ? "Regional context. " : ""}
+-        Official names and visible details. Exact locations are not established
+-        by these sources.
++        {region ? t("Regional context. ") : ""}
++        {t("Official names and visible details. Exact locations are not established by these sources.")}
+       </p>
+       <small className="regional-research-reviewed">
+-        Sources reviewed{" "}
+-        <time dateTime={RESEARCH_REVIEWED_AT}>{RESEARCH_REVIEWED_AT}</time>.
+-        Individual screenshot publication dates are not supplied.
++        {t("Sources reviewed")}{" "}
++        <time dateTime={RESEARCH_REVIEWED_AT}>{RESEARCH_REVIEWED_AT}</time>.{" "}
++        {t("Individual screenshot publication dates are not supplied.")}
+       </small>
+       {groups.map((group) => (
+         <details className="regional-research-group" key={group.slug}>
+           <summary>
+             {group.name}
+-            <span>{getRegionDiscoveries(group.slug).length} discoveries</span>
++            <span>{t("{count} discoveries", { count: getRegionDiscoveries(group.slug).length })}</span>
+           </summary>
+           <p className="regional-research-overview">{group.summary}</p>
+           <ul className="regional-discoveries">
+@@ -50,7 +50,7 @@ export default function RegionalResearch({
+                 <p>{discovery.summary}</p>
+                 <ul
+                   className="regional-discovery-sources"
+-                  aria-label={`Sources for ${discovery.title}`}
++                  aria-label={t("Sources for {title}", { title: discovery.title })}
+                 >
+                   {discovery.sourceIds.map((sourceId) => {
+                     const source = RESEARCH_SOURCES[sourceId]!;
+@@ -58,8 +58,8 @@ export default function RegionalResearch({
+                       <li key={sourceId}>
+                         <span>
+                           {source.evidence === "official-image"
+-                            ? "Official image"
+-                            : "Official text"}
++                            ? t("Official image")
++                            : t("Official text")}
+                         </span>
+                         <a href={source.url} target="_blank" rel="noreferrer">
+                           {source.title}
+@@ -72,31 +72,30 @@ export default function RegionalResearch({
+             ))}
+           </ul>
+           <p className="regional-research-placement">
+-            Travel opens the existing approximate region view, not the specific
+-            site described above.
++            {t("Travel opens the existing approximate region view, not the specific site described above.")}
+           </p>
+           {travel === "explorer" ? (
+             <button
+               type="button"
+               data-walk-region={group.slug}
+-              aria-label={`Explore the region: ${group.name}`}
++              aria-label={t("Explore the region: {name}", { name: group.name })}
+             >
+-              Explore the region
++              {t("Explore the region")}
+             </button>
+           ) : (
+             <a
+               className="regional-research-travel"
+               href={explorerPath(`region:${group.slug}`)}
+             >
+-              Explore {group.name} in 3D
++              {t("Explore {name} in 3D", { name: group.name })}
+             </a>
+           )}
+         </details>
+       ))}
+       {!region && (
+         <div className="regional-research-videos">
+-          <h4>Official video sources</h4>
+-          <p>Rockstar’s video releases, with their published dates.</p>
++          <h4>{t("Official video sources")}</h4>
++          <p>{t("Rockstar’s video releases, with their published dates.")}</p>
+           {["extended-look", "trailer-2"].map((id) => {
+             const source = RESEARCH_SOURCES[id]!;
+             return (
+diff --git a/src/features/library/SavedPlaces.tsx b/src/features/library/SavedPlaces.tsx
+index 717a929..40dc02f 100644
+--- a/src/features/library/SavedPlaces.tsx
++++ b/src/features/library/SavedPlaces.tsx
+@@ -3,6 +3,7 @@ import { Bookmark, Check, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+ import { atlasRepository } from '../../db/repository';
+ import { saveLocal, usePersistenceStore, useUiStore, useUserStore } from '../../stores/atlas';
+ import type { Collection } from '../../domain/types';
++import { t } from '../../i18n';
+ 
+ export function SavedPlaces() {
+   const collections = useUserStore((s) => s.collections);
+@@ -50,16 +51,16 @@ export function SavedPlaces() {
+     <div className="library-view">
+       <button className="library-row" onClick={() => show('favorites')}>
+         <Star size={19} />
+-        <span>Favorites</span>
++        <span>{t('Favorites')}</span>
+         <span>{favorites.length}</span>
+       </button>
+       <button className="library-row" onClick={() => show('personal')}>
+         <Bookmark size={19} />
+-        <span>Personal markers</span>
++        <span>{t('Personal markers')}</span>
+         <span>{markers.length}</span>
+       </button>
+       <div className="section-label">
+-        Collections <span>{collections.length}</span>
++        {t('Collections')} <span>{collections.length}</span>
+       </div>
+       <form
+         className="collection-form"
+@@ -69,19 +70,19 @@ export function SavedPlaces() {
+         }}
+       >
+         <label className="sr-only" htmlFor="collection-name">
+-          Collection name
++          {t('Collection name')}
+         </label>
+         <input
+           id="collection-name"
+           maxLength={120}
+           value={name}
+           onChange={(e) => setName(e.target.value)}
+-          placeholder={editing ? 'Rename collection' : 'New collection'}
++          placeholder={editing ? t('Rename collection') : t('New collection')}
+           disabled={!ready}
+         />
+         <button
+           className="icon-button"
+-          aria-label={editing ? 'Save collection name' : 'Create collection'}
++          aria-label={editing ? t('Save collection name') : t('Create collection')}
+           disabled={!name.trim() || !ready}
+         >
+           {editing ? <Check size={18} /> : <Plus size={18} />}
+@@ -95,13 +96,12 @@ export function SavedPlaces() {
+             setName('');
+           }}
+         >
+-          Cancel rename
++          {t('Cancel rename')}
+         </button>
+       )}
+       {!collections.length && (
+         <p className="empty-state">
+-          Keep your next route, discoveries or photo spots together. Create a collection, then add
+-          places from their details.
++          {t('Keep your next route, discoveries or photo spots together. Create a collection, then add places from their details.')}
+         </p>
+       )}
+       {collections.map((c) => (
+@@ -110,12 +110,12 @@ export function SavedPlaces() {
+             <Bookmark size={17} />
+             <span>
+               {c.name}
+-              <small>{c.placeIds.length} places</small>
++              <small>{t('{count} places', { count: c.placeIds.length })}</small>
+             </span>
+           </button>
+           <button
+             className="icon-button"
+-            aria-label={`Rename ${c.name}`}
++            aria-label={t('Rename {name}', { name: c.name })}
+             onClick={() => {
+               setEditing(c);
+               setName(c.name);
+@@ -125,14 +125,14 @@ export function SavedPlaces() {
+           </button>
+           <button
+             className="icon-button danger"
+-            aria-label={`Delete ${c.name}`}
++            aria-label={t('Delete {name}', { name: c.name })}
+             onClick={() => setDeleting(c.id)}
+           >
+             <Trash2 size={15} />
+           </button>
+           {deleting === c.id && (
+             <div className="delete-confirm">
+-              <span>Delete this collection? Places and notes are kept.</span>
++              <span>{t('Delete this collection? Places and notes are kept.')}</span>
+               <button
+                 className="text-button danger"
+                 onClick={async () => {
+@@ -143,10 +143,10 @@ export function SavedPlaces() {
+                   }
+                 }}
+               >
+-                Delete collection
++                {t('Delete collection')}
+               </button>
+               <button className="text-button" onClick={() => setDeleting(null)}>
+-                Cancel
++                {t('Cancel')}
+               </button>
+             </div>
+           )}
+diff --git a/src/features/library/SettingsDialog.tsx b/src/features/library/SettingsDialog.tsx
+index e5dc52f..a9e5084 100644
+--- a/src/features/library/SettingsDialog.tsx
++++ b/src/features/library/SettingsDialog.tsx
+@@ -2,30 +2,45 @@ import { useState } from 'react';
+ import { atlasRepository } from '../../db/repository';
+ import { saveLocal, usePersistenceStore, useUserStore } from '../../stores/atlas';
+ import { Modal } from '../../app/Modal';
++import { getLanguage, setLanguage, t, type Language } from '../../i18n';
+ 
+ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+   const preferences = useUserStore((s) => s.preferences);
+   const ready = usePersistenceStore((s) => s.ready);
+   const [storageMessage, setStorageMessage] = useState('');
+   return (
+-    <Modal title="Atlas settings" onClose={onClose}>
++    <Modal title={t('Atlas settings')} onClose={onClose}>
++      <label className="setting-row">
++        <span>
++          {t('Language')}
++          <small>{t('Changing the language reloads the atlas.')}</small>
++        </span>
++        <select
++          className="compact-select"
++          value={getLanguage()}
++          onChange={(e) => setLanguage(e.currentTarget.value as Language)}
++        >
++          <option value="de">Deutsch</option>
++          <option value="en">English</option>
++        </select>
++      </label>
+       <div className="settings-list">
+         {(
+           [
+             {
+               key: 'showLabels',
+-              title: 'Map labels',
+-              description: 'Show place names when zoomed in.',
++              title: t('Map labels'),
++              description: t('Show place names when zoomed in.'),
+             },
+             {
+               key: 'clusterMarkers',
+-              title: 'Group nearby markers',
+-              description: 'Cluster points to keep dense areas readable.',
++              title: t('Group nearby markers'),
++              description: t('Cluster points to keep dense areas readable.'),
+             },
+             {
+               key: 'reducedMotion',
+-              title: 'Reduce motion',
+-              description: 'Use immediate map movements and quiet transitions.',
++              title: t('Reduce motion'),
++              description: t('Use immediate map movements and quiet transitions.'),
+             },
+           ] as const
+         ).map((option) => (
+@@ -52,11 +67,9 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+         ))}
+       </div>
+       <section className="detail-section">
+-        <h3>Storage on this device</h3>
++        <h3>{t('Storage on this device')}</h3>
+         <p className="help-text">
+-          Your browser stores personal data in IndexedDB. Backups protect your work if browser data
+-          is cleared. The map and app can reopen offline after the first complete load; The 3D view and its textures
+-          are cached as you explore.
++          {t('Your personal data is stored in IndexedDB on this device. Backups protect your work if app data is cleared. The map works completely offline.')}
+         </p>
+         <button
+           className="button"
+@@ -65,12 +78,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+             const persisted = await atlasRepository.requestPersistence();
+             setStorageMessage(
+               persisted
+-                ? 'Persistent storage is enabled.'
+-                : 'Your browser did not grant persistent storage. Local saves still work; keep an exported backup.',
++                ? t('Persistent storage is enabled.')
++                : t('Your browser did not grant persistent storage. Local saves still work; keep an exported backup.'),
+             );
+           }}
+         >
+-          Protect local storage
++          {t('Protect local storage')}
+         </button>
+         {storageMessage && (
+           <p role="status" className="help-text">
+@@ -78,12 +91,10 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+           </p>
+         )}
+       </section>
+-      <section className="detail-section">
+-        <h3>Keyboard</h3>
++      <section className="detail-section keyboard-only">
++        <h3>{t('Keyboard')}</h3>
+         <p className="help-text">
+-          / to search · Escape to close the selected place or cancel placement · arrow keys to pan
+-          the focused map · + / − to zoom. Use the marker coordinate form to place a point without a
+-          mouse.
++          {t('/ to search · Escape to close the selected place or cancel placement · arrow keys to pan the focused map · + / − to zoom. Use the marker coordinate form to place a point without a mouse.')}
+         </p>
+       </section>
+     </Modal>
+diff --git a/src/features/map/MapView.tsx b/src/features/map/MapView.tsx
+index 1022c8b..84d8992 100644
+--- a/src/features/map/MapView.tsx
++++ b/src/features/map/MapView.tsx
+@@ -15,6 +15,8 @@ import {
+ import { buildSpatialIndex, clusterPlaces, querySpatialIndex, type PlaceCluster } from './spatial';
+ import 'leaflet/dist/leaflet.css';
+ import './map.css';
++import { formatNumber, t } from '../../i18n';
++import { isCoarsePointer } from '../../app/android';
+ 
+ export interface MapViewProps {
+   places: Place[];
+@@ -26,6 +28,8 @@ export interface MapViewProps {
+   onSelect: (id: string) => void;
+   onPlacePosition: (position: Position) => void;
+   onViewport?: (viewport: { center: Position; zoom: number }) => void;
++  /** Tap/click on empty map while not placing a marker (closes panels on touch devices). */
++  onBackgroundTap?: () => void;
+ }
+ 
+ function leafletBounds(bounds: MapBounds): L.LatLngBoundsExpression {
+@@ -35,6 +39,12 @@ function leafletBounds(bounds: MapBounds): L.LatLngBoundsExpression {
+   ];
+ }
+ 
++/** Raster tile pyramid generated at build time (VITE_ATLAS_TILES=1); otherwise the single SVG overlay. */
++const USE_TILES = import.meta.env.VITE_ATLAS_TILES === '1';
++const TILE_MIN_NATIVE_ZOOM = -7;
++const TILE_MAX_NATIVE_ZOOM = -1;
++const COARSE_POINTER = isCoarsePointer();
++
+ function markerIcon(
+   group: PlaceCluster,
+   layer: LayerDefinition | undefined,
+@@ -46,7 +56,7 @@ function markerIcon(
+   content.style.setProperty('--pin-color', layer?.style.color ?? '#73cbbb');
+   content.setAttribute('aria-hidden', 'true');
+   content.textContent = cluster
+-    ? group.places.length.toLocaleString()
++    ? formatNumber(group.places.length)
+     : group.places[0]?.layerId === 'personal'
+       ? group.places[0].tags.includes('star')
+         ? '★'
+@@ -58,7 +68,12 @@ function markerIcon(
+         : group.places[0]?.layerId === 'safes'
+           ? '#'
+           : '•';
+-  const size = cluster ? 38 : Math.max(24, (layer?.style.radius ?? 6) * 2 + 10);
++  // Fingers need larger hit areas than a mouse pointer.
++  const size = cluster
++    ? COARSE_POINTER
++      ? 44
++      : 38
++    : Math.max(COARSE_POINTER ? 34 : 24, (layer?.style.radius ?? 6) * 2 + 10);
+   return L.divIcon({
+     html: content,
+     className: `atlas-map-marker ${cluster ? 'is-cluster' : ''} ${selected ? 'is-selected' : ''} ${group.places[0]?.layerId === 'regions' ? 'is-region' : ''}`,
+@@ -104,6 +119,8 @@ export default function MapView(props: MapViewProps) {
+         scrollWheelZoom: true,
+         touchZoom: true,
+         doubleClickZoom: true,
++        bounceAtZoomLimits: false,
++        tapTolerance: 18,
+         // Camera padding allows wide screens to center the occupied source extent. Data stays within BASEMAP_BOUNDS.
+         maxBounds: L.latLngBounds(leafletBounds(BASEMAP_BOUNDS) as L.LatLngBoundsLiteral).pad(0.75),
+         maxBoundsViscosity: 0.8,
+@@ -114,20 +131,33 @@ export default function MapView(props: MapViewProps) {
+       const activeMap = instance;
+       activeMap.fitBounds(leafletBounds(INITIAL_BOUNDS), { padding: [24, 24], animate: false });
+       const base = import.meta.env.BASE_URL ?? '/';
+-      const overlay = L.imageOverlay(
+-        `${base.endsWith('/') ? base : `${base}/`}assets/gta6-leonida-atlas/basemap.svg`,
+-        leafletBounds(BASEMAP_BOUNDS),
+-        {
+-          interactive: false,
+-          alt: 'Approximate GTADB community reconstruction of Leonida',
+-          className: 'atlas-source-basemap',
+-        },
+-      ).addTo(activeMap);
+-      overlay.on('error', () =>
+-        setMapError(
+-          'The local basemap could not be loaded. Your saved places are still available.',
+-        ),
+-      );
++      const root = base.endsWith('/') ? base : `${base}/`;
++      let tileErrors = 0;
++      const overlay: L.Layer = USE_TILES
++        ? L.tileLayer(`${root}assets/atlas-tiles/{z}/{x}/{y}.webp`, {
++            tileSize: 256,
++            minZoom: MIN_ZOOM,
++            maxZoom: MAX_ZOOM,
++            minNativeZoom: TILE_MIN_NATIVE_ZOOM,
++            maxNativeZoom: TILE_MAX_NATIVE_ZOOM,
++            bounds: leafletBounds(BASEMAP_BOUNDS),
++            noWrap: true,
++            keepBuffer: 3,
++            updateWhenZooming: false,
++            className: 'atlas-source-basemap',
++          })
++        : L.imageOverlay(`${root}assets/gta6-leonida-atlas/basemap.svg`, leafletBounds(BASEMAP_BOUNDS), {
++            interactive: false,
++            alt: t('Approximate GTADB community reconstruction of Leonida'),
++            className: 'atlas-source-basemap',
++          });
++      overlay.addTo(activeMap);
++      const basemapError = () => {
++        tileErrors++;
++        if (!USE_TILES || tileErrors > 8)
++          setMapError(t('The local basemap could not be loaded. Your saved places are still available.'));
++      };
++      overlay.on(USE_TILES ? 'tileerror' : 'error', basemapError);
+       overlay.on('load', () => setMapError(null));
+       const reportViewport = () => {
+         setZoom(activeMap.getZoom());
+@@ -138,14 +168,17 @@ export default function MapView(props: MapViewProps) {
+       };
+       activeMap.on('moveend zoomend', reportViewport);
+       activeMap.on('click', (event: L.LeafletMouseEvent) => {
+-        if (callbacks.current.editorMode === 'none') return;
++        if (callbacks.current.editorMode === 'none') {
++          callbacks.current.onBackgroundTap?.();
++          return;
++        }
+         const position = fromMapCoordinate(event.latlng);
+         if (!isValidPosition(position)) {
+-          setPlacementMessage('Choose a point inside the source map.');
++          setPlacementMessage(t('Choose a point inside the source map.'));
+           return;
+         }
+         setPreviewPosition(position);
+-        setPlacementMessage('Position chosen. Complete the marker details to save.');
++        setPlacementMessage(t('Position chosen. Complete the marker details to save.'));
+         callbacks.current.onPlacePosition(position);
+       });
+       const resize = () => {
+@@ -176,8 +209,8 @@ export default function MapView(props: MapViewProps) {
+       setMap(null);
+       setMapError(
+         error instanceof Error
+-          ? `Map unavailable: ${error.message}`
+-          : 'The map could not be initialized.',
++          ? t('Map unavailable: {message}', { message: error.message })
++          : t('The map could not be initialized.'),
+       );
+     }
+   }, [attempt]);
+@@ -186,9 +219,130 @@ export default function MapView(props: MapViewProps) {
+     if (!map) return;
+     const markerGroup = L.layerGroup().addTo(map);
+     const layersById = new Map(props.layers.map((layer) => [layer.id, layer]));
++    // Markers are kept between renders and only created/removed when their visual state changes.
++    // Rebuilding hundreds of DOM markers on every pan was the main source of jank on phones.
++    const live = new Map<string, L.Marker>();
++    const labelBudget = COARSE_POINTER ? 40 : 65;
+     let frame = 0;
++    const createMarker = (
++      group: PlaceCluster,
++      selected: boolean,
++      draggable: boolean,
++      label: boolean,
++    ): L.Marker => {
++      const place = group.places[0]!;
++      const layer = layersById.get(place.layerId);
++      const isCluster = group.places.length > 1;
++      const interactive = group.places.some(
++        (member) => layersById.get(member.layerId)?.interactive,
++      );
++      const title = isCluster
++        ? t('Explore {count} places', { count: formatNumber(group.places.length) })
++        : selected
++          ? t('{title}, selected', { title: place.title })
++          : place.title;
++      const marker = L.marker(toMapCoordinate(group.position), {
++        icon: markerIcon(group, layer, selected),
++        title: COARSE_POINTER ? '' : title,
++        alt: title,
++        keyboard: interactive,
++        interactive,
++        draggable,
++        autoPan: draggable,
++        bubblingMouseEvents: false,
++        riseOnHover: !COARSE_POINTER,
++        zIndexOffset: selected ? 1500 : (layer?.order ?? 0) * 5,
++      });
++      marker.once('add', () => {
++        const markerElement = marker.getElement();
++        markerElement?.setAttribute('aria-label', title);
++        if (interactive)
++          markerElement?.addEventListener('keydown', (event) => {
++            if (event.key === ' ') {
++              event.preventDefault();
++              event.stopPropagation();
++              marker.fire('click');
++            }
++          });
++      });
++      if (interactive) {
++        marker.on('click', () => {
++          if (callbacks.current.editorMode !== 'none') {
++            setPreviewPosition(group.position);
++            setPlacementMessage(t('Position chosen. Complete the marker details to save.'));
++            callbacks.current.onPlacePosition(group.position);
++            return;
++          }
++          if (!isCluster) {
++            callbacks.current.onSelect(place.id);
++            return;
++          }
++          if (map.getZoom() < MAX_ZOOM) {
++            map.setView(
++              toMapCoordinate(group.position),
++              Math.min(MAX_ZOOM, map.getZoom() + 1.5),
++              { animate: !callbacks.current.preferences.reducedMotion },
++            );
++            return;
++          }
++          // Coincident source positions cannot separate through zoom; offer their records directly.
++          const content = document.createElement('div');
++          content.className = 'atlas-cluster-list';
++          const heading = document.createElement('strong');
++          heading.textContent = t('{count} places at this position', {
++            count: group.places.length,
++          });
++          content.append(heading);
++          for (const member of group.places.slice(0, 30)) {
++            if (!layersById.get(member.layerId)?.interactive) continue;
++            const button = document.createElement('button');
++            button.type = 'button';
++            button.textContent = `${member.title} · ${member.id}`;
++            button.addEventListener('click', () => {
++              callbacks.current.onSelect(member.id);
++              map.closePopup();
++            });
++            content.append(button);
++          }
++          if (group.places.length > 30) {
++            const note = document.createElement('p');
++            note.textContent = t(
++              'Showing the first 30 records. Search the catalogue to find any other place.',
++            );
++            content.append(note);
++          }
++          L.popup({ maxWidth: 310, maxHeight: 280 })
++            .setLatLng(toMapCoordinate(group.position))
++            .setContent(content)
++            .openOn(map);
++        });
++      }
++      if (draggable) {
++        marker.on('dragend', () => {
++          const position = fromMapCoordinate(marker.getLatLng());
++          if (!isValidPosition(position)) {
++            marker.setLatLng(toMapCoordinate(place.position!));
++            setPlacementMessage(t('Choose a point inside the source map.'));
++            return;
++          }
++          setPreviewPosition(position);
++          setPlacementMessage(t('Marker moved in preview. Save its details to keep this position.'));
++          callbacks.current.onPlacePosition(position);
++        });
++      }
++      if (label) {
++        const text = document.createElement('span');
++        text.textContent = place.title;
++        marker.bindTooltip(text, {
++          permanent: true,
++          direction: 'right',
++          offset: [COARSE_POINTER ? 14 : 10, 0],
++          className: `atlas-place-label ${selected ? 'is-selected' : ''}`,
++        });
++      }
++      return marker;
++    };
+     const renderMarkers = () => {
+-      markerGroup.clearLayers();
+       const bounds = map.getBounds();
+       const currentZoom = map.getZoom();
+       const visible = querySpatialIndex(index, {
+@@ -208,6 +362,7 @@ export default function MapView(props: MapViewProps) {
+         zoom: currentZoom,
+         enabled: props.preferences.clusterMarkers,
+         selectedId: props.selectedId,
++        maxMarkers: COARSE_POINTER ? 220 : 360,
+       });
+       setCounts((previous) => {
+         const next = {
+@@ -222,119 +377,37 @@ export default function MapView(props: MapViewProps) {
+           ? previous
+           : next;
+       });
++      const wanted = new Set<string>();
+       let labelCount = 0;
+       for (const group of groups) {
+         const place = group.places[0]!;
+-        const layer = layersById.get(place.layerId);
+         const isCluster = group.places.length > 1;
+         const selected = !isCluster && place.id === props.selectedId;
+-        const interactive = group.places.some(
+-          (member) => layersById.get(member.layerId)?.interactive,
+-        );
+         const draggable = selected && place.evidence === 'personal' && props.editorMode === 'move';
+-        const title = isCluster
+-          ? `Explore ${group.places.length.toLocaleString()} places`
+-          : `${place.title}${selected ? ', selected' : ''}`;
+-        const marker = L.marker(toMapCoordinate(group.position), {
+-          icon: markerIcon(group, layer, selected),
+-          title,
+-          alt: title,
+-          keyboard: interactive,
+-          interactive,
+-          draggable,
+-          autoPan: draggable,
+-          bubblingMouseEvents: false,
+-          riseOnHover: true,
+-          zIndexOffset: selected ? 1500 : (layer?.order ?? 0) * 5,
+-        }).addTo(markerGroup);
+-        const markerElement = marker.getElement();
+-        markerElement?.setAttribute('aria-label', title);
+-        if (interactive)
+-          markerElement?.addEventListener('keydown', (event) => {
+-            if (event.key === ' ') {
+-              event.preventDefault();
+-              event.stopPropagation();
+-              marker.fire('click');
+-            }
+-          });
+-        if (interactive) {
+-          marker.on('click', () => {
+-            if (callbacks.current.editorMode !== 'none') {
+-              setPreviewPosition(group.position);
+-              setPlacementMessage('Position chosen. Complete the marker details to save.');
+-              callbacks.current.onPlacePosition(group.position);
+-              return;
+-            }
+-            if (!isCluster) {
+-              callbacks.current.onSelect(place.id);
+-              return;
+-            }
+-            if (map.getZoom() < MAX_ZOOM) {
+-              map.setView(
+-                toMapCoordinate(group.position),
+-                Math.min(MAX_ZOOM, map.getZoom() + 1.5),
+-                { animate: !callbacks.current.preferences.reducedMotion },
+-              );
+-              return;
+-            }
+-            // Coincident source positions cannot separate through zoom; offer their records directly.
+-            const content = document.createElement('div');
+-            content.className = 'atlas-cluster-list';
+-            const heading = document.createElement('strong');
+-            heading.textContent = `${group.places.length} places at this position`;
+-            content.append(heading);
+-            for (const member of group.places.slice(0, 30)) {
+-              if (!layersById.get(member.layerId)?.interactive) continue;
+-              const button = document.createElement('button');
+-              button.type = 'button';
+-              button.textContent = `${member.title} · ${member.id}`;
+-              button.addEventListener('click', () => {
+-                callbacks.current.onSelect(member.id);
+-                map.closePopup();
+-              });
+-              content.append(button);
+-            }
+-            if (group.places.length > 30) {
+-              const note = document.createElement('p');
+-              note.textContent =
+-                'Showing the first 30 records. Search the catalogue to find any other place.';
+-              content.append(note);
+-            }
+-            L.popup({ maxWidth: 310, maxHeight: 280 })
+-              .setLatLng(toMapCoordinate(group.position))
+-              .setContent(content)
+-              .openOn(map);
+-          });
+-        }
+-        if (draggable) {
+-          marker.on('dragend', () => {
+-            const position = fromMapCoordinate(marker.getLatLng());
+-            if (!isValidPosition(position)) {
+-              marker.setLatLng(toMapCoordinate(place.position!));
+-              setPlacementMessage('Choose a point inside the source map.');
+-              return;
+-            }
+-            setPreviewPosition(position);
+-            setPlacementMessage('Marker moved in preview. Save its details to keep this position.');
+-            callbacks.current.onPlacePosition(position);
+-          });
+-        }
+-        if (
++        const label =
+           !isCluster &&
+           props.preferences.showLabels &&
+-          labelCount < 65 &&
+-          (selected || place.layerId === 'regions' || currentZoom >= -1)
+-        ) {
+-          const label = document.createElement('span');
+-          label.textContent = place.title;
+-          marker.bindTooltip(label, {
+-            permanent: true,
+-            direction: 'right',
+-            offset: [10, 0],
+-            className: `atlas-place-label ${selected ? 'is-selected' : ''}`,
+-          });
+-          labelCount++;
+-        }
++          labelCount < labelBudget &&
++          (selected || place.layerId === 'regions' || currentZoom >= -1);
++        if (label) labelCount++;
++        const key = [
++          group.id,
++          group.places.length,
++          group.places[group.places.length - 1]!.id,
++          selected ? 's' : '',
++          draggable ? 'd' : '',
++          label ? 'l' : '',
++          Math.round(group.position.x),
++          Math.round(group.position.y),
++        ].join('|');
++        wanted.add(key);
++        if (!live.has(key)) live.set(key, createMarker(group, selected, draggable, label).addTo(markerGroup));
++      }
++      for (const [key, marker] of live) {
++        if (wanted.has(key)) continue;
++        marker.off();
++        markerGroup.removeLayer(marker);
++        live.delete(key);
+       }
+     };
+     const scheduleRender = () => {
+@@ -346,6 +419,8 @@ export default function MapView(props: MapViewProps) {
+     return () => {
+       cancelAnimationFrame(frame);
+       map.off('moveend zoomend resize', scheduleRender);
++      for (const marker of live.values()) marker.off();
++      live.clear();
+       markerGroup.clearLayers();
+       markerGroup.remove();
+     };
+@@ -424,38 +499,37 @@ export default function MapView(props: MapViewProps) {
+         : map.getCenter();
+     const position = fromMapCoordinate(center);
+     if (!isValidPosition(position)) {
+-      setPlacementMessage('Pan to a point inside the source map.');
++      setPlacementMessage(t('Pan to a point inside the source map.'));
+       return;
+     }
+     setPreviewPosition(position);
+-    setPlacementMessage('Map center chosen. Complete the marker details to save.');
++    setPlacementMessage(t('Map center chosen. Complete the marker details to save.'));
+     props.onPlacePosition(position);
+   };
+ 
+   return (
+     <div className={`atlas-map-view ${props.editorMode !== 'none' ? 'is-editing' : ''}`}>
+       <p id={descriptionId} className="map-sr-only">
+-        Interactive map using approximate game coordinates. Use arrow keys to pan and plus or minus
+-        to zoom. Select a map marker or use the searchable place list.
++        {t('Interactive map using approximate game coordinates. Use arrow keys to pan and plus or minus to zoom. Select a map marker or use the searchable place list.')}
+       </p>
+       <div
+         ref={hostRef}
+         className="atlas-map-canvas"
+         role="region"
+-        aria-label="Leonida interactive map"
++        aria-label={t('Leonida interactive map')}
+         aria-describedby={descriptionId}
+         tabIndex={0}
+       />
+       {props.editorMode !== 'none' ? (
+         <div className="atlas-map-editor-hint">
+           <button type="button" onClick={useMapCenter}>
+-            Use map center
++            {t('Use map center')}
+           </button>
+           <span className="map-sr-only" role="status">
+             {placementMessage ||
+               (props.editorMode === 'move'
+-                ? 'Choose the new marker position'
+-                : 'Choose a position for your marker')}
++                ? t('Choose the new marker position')
++                : t('Choose a position for your marker'))}
+           </span>
+         </div>
+       ) : null}
+@@ -464,11 +538,11 @@ export default function MapView(props: MapViewProps) {
+           +
+         </div>
+       ) : null}
+-      <div className="atlas-map-navigation" aria-label="Map navigation">
++      <div className="atlas-map-navigation" aria-label={t('Map navigation')}>
+         <button
+           type="button"
+-          aria-label="Zoom in"
+-          title="Zoom in"
++          aria-label={t('Zoom in')}
++          title={t('Zoom in')}
+           disabled={!map || zoom >= MAX_ZOOM}
+           onClick={() => map?.zoomIn(0.5, { animate: !props.preferences.reducedMotion })}
+         >
+@@ -476,8 +550,8 @@ export default function MapView(props: MapViewProps) {
+         </button>
+         <button
+           type="button"
+-          aria-label="Zoom out"
+-          title="Zoom out"
++          aria-label={t('Zoom out')}
++          title={t('Zoom out')}
+           disabled={!map || zoom <= MIN_ZOOM}
+           onClick={() => map?.zoomOut(0.5, { animate: !props.preferences.reducedMotion })}
+         >
+@@ -485,8 +559,8 @@ export default function MapView(props: MapViewProps) {
+         </button>
+         <button
+           type="button"
+-          aria-label="Show full source coverage"
+-          title="Show full source coverage"
++          aria-label={t('Show full source coverage')}
++          title={t('Show full source coverage')}
+           disabled={!map}
+           onClick={() =>
+             map?.fitBounds(leafletBounds(INITIAL_BOUNDS), {
+@@ -499,8 +573,8 @@ export default function MapView(props: MapViewProps) {
+         </button>
+       </div>
+       <div className="atlas-map-caption">
+-        <span>{counts.places.toLocaleString()} places in view</span>
+-        {counts.groupedForPerformance ? <span>Grouped for map performance</span> : null}
++        <span>{t('{count} places in view', { count: formatNumber(counts.places) })}</span>
++        {counts.groupedForPerformance ? <span>{t('Grouped for map performance')}</span> : null}
+       </div>
+       <div className="atlas-map-attribution">
+         <a href="https://map.gtadb.org" target="_blank" rel="noreferrer">
+@@ -510,13 +584,13 @@ export default function MapView(props: MapViewProps) {
+         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+           CC BY 4.0
+         </a>
+-        <span> · Approximate community map</span>
++        <span> · {t('Approximate community map')}</span>
+       </div>
+       {mapError ? (
+         <div className="atlas-map-error" role="alert">
+           <span>{mapError}</span>
+           <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+-            Reload map
++            {t('Reload map')}
+           </button>
+         </div>
+       ) : null}
+diff --git a/src/features/map/map.css b/src/features/map/map.css
+index 9222c21..522d52a 100644
+--- a/src/features/map/map.css
++++ b/src/features/map/map.css
+@@ -294,3 +294,9 @@
+     animation-duration: 0s !important;
+   }
+ }
++/* Overlap basemap tiles by 1px: avoids hairline seams at fractional zoom levels in Chromium/WebView. */
++.atlas-map-canvas .atlas-source-basemap img.leaflet-tile {
++  width: 257px !important;
++  height: 257px !important;
++  mix-blend-mode: normal;
++}
+diff --git a/src/i18n-de.ts b/src/i18n-de.ts
+new file mode 100644
+index 0000000..754f889
+--- /dev/null
++++ b/src/i18n-de.ts
+@@ -0,0 +1,393 @@
++/** German UI strings. Keys are the original English strings; `{name}` placeholders are kept. */
++export const DE: Record<string, string> = {
++  // App shell
++  'Atlas could not open this view': 'Der Atlas konnte diese Ansicht nicht öffnen',
++  'Your local data has not been reset.': 'Deine lokalen Daten wurden nicht zurückgesetzt.',
++  'Return to the map': 'Zurück zur Karte',
++  'The public catalogue could not be loaded. Reload to retry.':
++    'Der öffentliche Katalog konnte nicht geladen werden. Neu laden, um es erneut zu versuchen.',
++  'Opening selected place in 3D…': 'Ausgewählter Ort wird in 3D geöffnet …',
++  'Opening 3D explorer…': '3D-Explorer wird geöffnet …',
++  'Loading project information…': 'Projektinformationen werden geladen …',
++  'Skip to map': 'Zur Karte springen',
++  'Interactive Leonida map': 'Interaktive Leonida-Karte',
++  'Hide sidebar': 'Seitenleiste ausblenden',
++  'Open sidebar': 'Seitenleiste öffnen',
++  Explore: 'Entdecken',
++  'Add marker': 'Marker setzen',
++  '3D explorer': '3D-Explorer',
++  'About this atlas': 'Über diesen Atlas',
++  Reload: 'Neu laden',
++  'Tap the map to place your marker': 'Tippe auf die Karte, um deinen Marker zu setzen',
++  'Tap a new position for this marker': 'Tippe auf eine neue Position für diesen Marker',
++  'Enter coordinates': 'Koordinaten eingeben',
++  'Cancel placement': 'Platzieren abbrechen',
++  'Opening panel…': 'Bereich wird geöffnet …',
++  'Close dialog': 'Dialog schließen',
++
++  // Sidebar
++  'All places': 'Alle Orte',
++  Regions: 'Regionen',
++  Landmarks: 'Sehenswürdigkeiten',
++  Nature: 'Natur',
++  Transport: 'Verkehr',
++  Businesses: 'Geschäfte',
++  Personal: 'Eigene',
++  'Choose what appears on the map. Layers at the top draw above the others.':
++    'Wähle, was auf der Karte erscheint. Obere Ebenen liegen über den anderen.',
++  'Raise {name}': '{name} nach oben',
++  'Lower {name}': '{name} nach unten',
++  'The basemap is a community reconstruction. Unmapped areas remain unknown; positions are approximate.':
++    'Die Grundkarte ist eine Rekonstruktion der Community. Nicht kartierte Gebiete bleiben unbekannt; Positionen sind ungefähr.',
++  'Browse categories': 'Kategorien durchsuchen',
++  Favorites: 'Favoriten',
++  'Evidence filter': 'Belegfilter',
++  'All evidence': 'Alle Einträge',
++  'Named entries': 'Benannte Einträge',
++  'Uncertain entries': 'Unsichere Einträge',
++  '{count} results': '{count} Ergebnisse',
++  'Reset filters': 'Filter zurücksetzen',
++  'Loading the public catalogue…': 'Öffentlicher Katalog wird geladen …',
++  'No places match these filters. Try another name, region or tag.':
++    'Keine Orte passen zu diesen Filtern. Versuch einen anderen Namen, eine Region oder ein Schlagwort.',
++  'Search results': 'Suchergebnisse',
++  'Unnamed entry': 'Unbenannter Eintrag',
++  Unpositioned: 'Ohne Position',
++  'Personal marker': 'Eigener Marker',
++  'Region · approximate': 'Region · ungefähr',
++  'Uncertain · approximate': 'Unsicher · ungefähr',
++  '{category} · approximate': '{category} · ungefähr',
++  'Show next {count} places': 'Nächste {count} Orte anzeigen',
++  'Atlas sidebar': 'Atlas-Seitenleiste',
++  'GTA VI INDEPENDENT COMMUNITY ATLAS': 'UNABHÄNGIGER GTA-VI-COMMUNITY-ATLAS',
++  'Close sidebar': 'Seitenleiste schließen',
++  'Search places, regions, tags': 'Orte, Regionen, Schlagwörter suchen',
++  'Atlas tools': 'Atlas-Werkzeuge',
++  Layers: 'Ebenen',
++  Saved: 'Gespeichert',
++  Settings: 'Einstellungen',
++  Backup: 'Backup',
++
++  // Layers
++  'Named regions': 'Benannte Regionen',
++  'Official names with approximate community positions.':
++    'Offizielle Namen mit ungefähren Positionen der Community.',
++  'Community places': 'Orte der Community',
++  'Named community records; placement remains approximate.':
++    'Benannte Einträge der Community; die Platzierung bleibt ungefähr.',
++  'Uncertain records': 'Unsichere Einträge',
++  'Unknown names or explicit uncertainty signals in the source.':
++    'Unbekannte Namen oder ausdrücklich unsichere Angaben in der Quelle.',
++  'Safe & door codes': 'Tresor- & Türcodes',
++  'Keypad codes and passwords from GTA6SafeCode. Codes stay hidden until you tap.':
++    'Tastenfeld-Codes und Passwörter von GTA6SafeCode. Codes bleiben verborgen, bis du tippst.',
++  'My markers': 'Meine Marker',
++  'Your own local map annotations.': 'Deine eigenen lokalen Kartennotizen.',
++
++  // Status
++  'Opening local storage…': 'Lokaler Speicher wird geöffnet …',
++  'Saving to this device…': 'Wird auf diesem Gerät gespeichert …',
++  'Local storage needs attention': 'Lokaler Speicher braucht Aufmerksamkeit',
++  'Offline · local data ready': 'Offline · lokale Daten bereit',
++  'Local data saved': 'Lokale Daten gespeichert',
++  'Your places stay on this device': 'Deine Orte bleiben auf diesem Gerät',
++  'Retry storage': 'Speicher erneut versuchen',
++  'Local storage is unavailable. Check browser storage permissions, then retry. Your existing data has not been reset.':
++    'Lokaler Speicher ist nicht verfügbar. Prüfe die Speicherberechtigungen und versuch es erneut. Deine vorhandenen Daten wurden nicht zurückgesetzt.',
++  'Could not open this workspace. Check browser storage permissions and retry.':
++    'Dieser Arbeitsbereich konnte nicht geöffnet werden. Prüfe die Speicherberechtigungen und versuch es erneut.',
++  'A newer version exists in another tab or import. Preserve your draft and reload the saved version before editing again.':
++    'Es gibt eine neuere Version aus einem anderen Tab oder Import. Sichere deinen Entwurf und lade die gespeicherte Version neu, bevor du weiterbearbeitest.',
++  'Could not save to this device. Free storage or check permissions, then retry. Existing data is preserved.':
++    'Speichern auf diesem Gerät fehlgeschlagen. Gib Speicher frei oder prüfe die Berechtigungen und versuch es erneut. Vorhandene Daten bleiben erhalten.',
++
++  // 3D explorer
++  'Three-dimensional community reconstruction of Leonida':
++    'Dreidimensionale Community-Rekonstruktion von Leonida',
++  'COMMUNITY RECONSTRUCTION': 'COMMUNITY-REKONSTRUKTION',
++  'Explore Leonida': 'Leonida erkunden',
++  'Explorer tools': 'Explorer-Werkzeuge',
++  'Resume walking': 'Weiterlaufen',
++  'Travel map': 'Reisekarte',
++  Evidence: 'Belege',
++  'Back to atlas': 'Zurück zum Atlas',
++  'Building Leonida…': 'Leonida wird aufgebaut …',
++  '3D view unavailable': '3D-Ansicht nicht verfügbar',
++  'The renderer could not start. Your local atlas and saved work remain available.':
++    'Der Renderer konnte nicht starten. Dein lokaler Atlas und deine gespeicherten Daten bleiben verfügbar.',
++  'Return to the atlas': 'Zurück zum Atlas',
++  'Read source notes': 'Quellenhinweise lesen',
++  'Approximate community reconstruction': 'Ungefähre Community-Rekonstruktion',
++  '{title} has no mapped position. The explorer starts in Vice City.':
++    '{title} hat keine Kartenposition. Der Explorer startet in Vice City.',
++  'The selected place is unavailable in this browser. The explorer starts in Vice City.':
++    'Der ausgewählte Ort ist hier nicht verfügbar. Der Explorer startet in Vice City.',
++  'Camera zoom': 'Kamera-Zoom',
++  'Zoom camera in': 'Kamera hineinzoomen',
++  'Zoom camera out': 'Kamera herauszoomen',
++  move: 'bewegen',
++  run: 'rennen',
++  explore: 'erkunden',
++  'Click the scene to look around. Esc releases the pointer.':
++    'Klicke in die Szene, um dich umzusehen. Esc gibt den Zeiger frei.',
++  'Touch movement controls': 'Touch-Steuerung',
++  'Analog movement': 'Analoge Bewegung',
++  MOVE: 'BEWEGEN',
++  'Drag to look around': 'Ziehen zum Umsehen',
++  'DRAG TO LOOK': 'ZIEHEN ZUM UMSEHEN',
++  'Button controls': 'Tastensteuerung',
++  'Movement buttons': 'Bewegungstasten',
++  'Look buttons': 'Blicktasten',
++  '3D TRAVEL': '3D-REISE',
++  'Choose a destination': 'Ziel wählen',
++  Destinations: 'Ziele',
++  'Back to 3D': 'Zurück zu 3D',
++  'Interactive community evidence map': 'Interaktive Karte der Community-Belege',
++  'Travel map controls': 'Steuerung der Reisekarte',
++  'Zoom map in': 'Karte hineinzoomen',
++  'Zoom map out': 'Karte herauszoomen',
++  Fit: 'Einpassen',
++  'My position': 'Meine Position',
++  'Travel destinations': 'Reiseziele',
++  'Close destinations': 'Ziele schließen',
++  '3D travel is unavailable; evidence browsing remains available.':
++    '3D-Reisen ist nicht verfügbar; die Belege kannst du weiterhin durchsuchen.',
++  'Search the catalogue': 'Katalog durchsuchen',
++  'Search GTADB places': 'GTADB-Orte suchen',
++  'Place, tag or marker ID…': 'Ort, Schlagwort oder Marker-ID …',
++  'Six documented regions': 'Sechs dokumentierte Regionen',
++  'Evidence visibility': 'Sichtbarkeit der Belege',
++  'Loading local catalogue…': 'Lokaler Katalog wird geladen …',
++  Clear: 'Leeren',
++  'GTADB search results': 'GTADB-Suchergebnisse',
++  'Tap a point to travel. Drag to pan; scroll or pinch to zoom. Unpositioned records remain searchable.':
++    'Tippe auf einen Punkt, um hinzureisen. Ziehen zum Verschieben, Spreizen zum Zoomen. Einträge ohne Position bleiben durchsuchbar.',
++  'Sources and credits': 'Quellen und Danksagungen',
++  'What is known': 'Was bekannt ist',
++  Close: 'Schließen',
++  'Rockstar visual evidence can establish official identity or existence. GTADB / Map GTA supplies community-estimated placement. Geometry between evidence points is an editorial reconstruction.':
++    'Bildmaterial von Rockstar kann offizielle Identität oder Existenz belegen. GTADB / Map GTA liefert von der Community geschätzte Positionen. Die Geometrie zwischen Belegpunkten ist eine redaktionelle Rekonstruktion.',
++  'Missing names, missing coverage and source flags remain visible as uncertainty; they do not become confirmed geography.':
++    'Fehlende Namen, fehlende Abdeckung und Quellenhinweise bleiben als Unsicherheit sichtbar; sie werden nicht zu bestätigter Geografie.',
++  'Procedural geometry and generated material or vegetation studies are reconstruction assets, not extracted GTA VI game assets.':
++    'Prozedurale Geometrie sowie generierte Material- und Vegetationsstudien sind Rekonstruktionen, keine aus GTA VI extrahierten Spieldateien.',
++  'Rockstar visual references': 'Bildreferenzen von Rockstar',
++  'Not affiliated with, endorsed by or sponsored by Rockstar Games or Take-Two Interactive.':
++    'Nicht mit Rockstar Games oder Take-Two Interactive verbunden, von ihnen unterstützt oder gesponsert.',
++  'Documented scene': 'Dokumentierte Szene',
++  'Close discovery': 'Entdeckung schließen',
++  'Source identity and appearance are documented; nearby hotspot placement and interpolated geometry remain approximate.':
++    'Identität und Aussehen sind durch Quellen belegt; die Platzierung in der Nähe und die interpolierte Geometrie bleiben ungefähr.',
++  'Read the methodology': 'Methodik lesen',
++  'Open cited source': 'Zitierte Quelle öffnen',
++
++  // Marker editor
++  'Enter a title and coordinates within the map: X −16000 to 4000; Y −8000 to 12000.':
++    'Gib einen Titel und Koordinaten innerhalb der Karte ein: X −16000 bis 4000; Y −8000 bis 12000.',
++  'This marker changed elsewhere. Copy your draft, close this form and reopen the current marker before saving again.':
++    'Dieser Marker wurde woanders geändert. Kopiere deinen Entwurf, schließe das Formular und öffne den aktuellen Marker erneut, bevor du speicherst.',
++  'Marker could not be saved. Your draft is still here; retry after fixing local storage.':
++    'Der Marker konnte nicht gespeichert werden. Dein Entwurf ist noch da; versuch es erneut, wenn der Speicher wieder funktioniert.',
++  'The marker or its note changed elsewhere. Close and reopen this marker before deleting.':
++    'Der Marker oder seine Notiz wurde woanders geändert. Schließe den Marker und öffne ihn erneut, bevor du ihn löschst.',
++  'Could not delete this marker. Check local storage and retry.':
++    'Der Marker konnte nicht gelöscht werden. Prüfe den lokalen Speicher und versuch es erneut.',
++  'Edit personal marker': 'Eigenen Marker bearbeiten',
++  'New personal marker': 'Neuer eigener Marker',
++  'This marker is yours. It is stored locally and does not change the public map.':
++    'Dieser Marker gehört dir. Er wird lokal gespeichert und verändert die öffentliche Karte nicht.',
++  Title: 'Titel',
++  Description: 'Beschreibung',
++  Category: 'Kategorie',
++  Icon: 'Symbol',
++  Pin: 'Stecknadel',
++  Star: 'Stern',
++  Flag: 'Flagge',
++  'Game X': 'Spiel-X',
++  'Game Y': 'Spiel-Y',
++  'Saving…': 'Speichert …',
++  'Save marker': 'Marker speichern',
++  Cancel: 'Abbrechen',
++  'Delete marker': 'Marker löschen',
++  'Delete this marker and its note? It will also be removed from favorites and collections.':
++    'Diesen Marker und seine Notiz löschen? Er wird auch aus Favoriten und Sammlungen entfernt.',
++  'Confirm deletion': 'Löschen bestätigen',
++
++  // Saved places
++  'Personal markers': 'Eigene Marker',
++  Collections: 'Sammlungen',
++  'Collection name': 'Name der Sammlung',
++  'Rename collection': 'Sammlung umbenennen',
++  'New collection': 'Neue Sammlung',
++  'Save collection name': 'Namen speichern',
++  'Create collection': 'Sammlung erstellen',
++  'Cancel rename': 'Umbenennen abbrechen',
++  'Keep your next route, discoveries or photo spots together. Create a collection, then add places from their details.':
++    'Halte deine nächste Route, Entdeckungen oder Fotospots zusammen. Erstelle eine Sammlung und füge Orte über ihre Details hinzu.',
++  '{count} places': '{count} Orte',
++  'Rename {name}': '{name} umbenennen',
++  'Delete {name}': '{name} löschen',
++  'Delete this collection? Places and notes are kept.':
++    'Diese Sammlung löschen? Orte und Notizen bleiben erhalten.',
++  'Delete collection': 'Sammlung löschen',
++
++  // Backup
++  'Backup exported. Store it somewhere safe.': 'Backup exportiert. Bewahre es sicher auf.',
++  'Could not read local data for export. Retry after checking storage.':
++    'Lokale Daten konnten nicht für den Export gelesen werden. Prüfe den Speicher und versuch es erneut.',
++  'This file exceeds the 10 MB backup limit.': 'Diese Datei überschreitet die Backup-Grenze von 10 MB.',
++  'Invalid backup file. No data was changed.': 'Ungültige Backup-Datei. Es wurden keine Daten geändert.',
++  'Backup merged. Your local data is saved.': 'Backup übernommen. Deine lokalen Daten sind gespeichert.',
++  'Import failed. Existing data is preserved. Retry after checking storage.':
++    'Import fehlgeschlagen. Vorhandene Daten bleiben erhalten. Prüfe den Speicher und versuch es erneut.',
++  'Your local backup': 'Dein lokales Backup',
++  'Export your favorites, collections, notes, markers and preferences. No account is needed.':
++    'Exportiere deine Favoriten, Sammlungen, Notizen, Marker und Einstellungen. Ein Konto ist nicht nötig.',
++  'Export backup': 'Backup exportieren',
++  'Import a backup': 'Backup importieren',
++  'Versioned JSON · up to 10 MB. Review the contents before merging. Existing entries are kept; newer matching entries are updated.':
++    'Versioniertes JSON · bis 10 MB. Prüfe den Inhalt vor dem Übernehmen. Vorhandene Einträge bleiben; neuere passende Einträge werden aktualisiert.',
++  'Backup preview': 'Backup-Vorschau',
++  'Ready to merge': 'Bereit zum Übernehmen',
++  '{favorites} favorites · {collections} collections · {notes} notes · {markers} markers':
++    '{favorites} Favoriten · {collections} Sammlungen · {notes} Notizen · {markers} Marker',
++  'Imported display preferences will replace current preferences.':
++    'Importierte Anzeige-Einstellungen ersetzen die aktuellen.',
++  'Importing…': 'Importiert …',
++  'Merge backup': 'Backup übernehmen',
++  'Cancel import': 'Import abbrechen',
++
++  // Place details
++  'Keypad code': 'Tastenfeld-Code',
++  'Safe code · {status}': 'Tresorcode · {status}',
++  'Door code · {status}': 'Türcode · {status}',
++  'Computer code · {status}': 'Computercode · {status}',
++  verified: 'bestätigt',
++  reported: 'gemeldet',
++  conflicting: 'widersprüchlich',
++  ' (sources disagree)': ' (Quellen widersprechen sich)',
++  'Hide code (spoiler)': 'Code verbergen (Spoiler)',
++  'Show code (spoiler)': 'Code zeigen (Spoiler)',
++  'Other reported: {codes}': 'Weitere gemeldet: {codes}',
++  'Clue: {clue}': 'Hinweis: {clue}',
++  Region: 'Region',
++  'Place details': 'Ortsdetails',
++  'PERSONAL PLACE': 'EIGENER ORT',
++  'PLACE DETAILS': 'ORTSDETAILS',
++  'Close place details': 'Ortsdetails schließen',
++  'Personal marker · on this device': 'Eigener Marker · auf diesem Gerät',
++  'No mapped position': 'Keine Kartenposition',
++  'Uncertain entry · approximate placement': 'Unsicherer Eintrag · ungefähre Platzierung',
++  'Community placement · approximate': 'Platzierung der Community · ungefähr',
++  'Saved to favorites': 'In Favoriten gespeichert',
++  'Add to favorites': 'Zu Favoriten hinzufügen',
++  'Game coordinates': 'Spielkoordinaten',
++  Notes: 'Notizen',
++  'Add notes about this place…': 'Notizen zu diesem Ort hinzufügen …',
++  'Save note': 'Notiz speichern',
++  'This note changed elsewhere or could not be saved. Your draft is preserved here. Copy it before loading the latest saved note.':
++    'Diese Notiz wurde woanders geändert oder konnte nicht gespeichert werden. Dein Entwurf bleibt hier erhalten. Kopiere ihn, bevor du die zuletzt gespeicherte Notiz lädst.',
++  'Load saved note': 'Gespeicherte Notiz laden',
++  'Add to collection': 'Zur Sammlung hinzufügen',
++  'Select a collection…': 'Sammlung wählen …',
++  'Create a collection in Saved': 'Erstelle eine Sammlung unter „Gespeichert“',
++  'Remove from {name}': 'Aus {name} entfernen',
++  'Edit marker': 'Marker bearbeiten',
++  Move: 'Verschieben',
++  'Share place': 'Ort teilen',
++  'Link copied': 'Link kopiert',
++  'Copy place link': 'Link zum Ort kopieren',
++
++  // Settings
++  'Atlas settings': 'Atlas-Einstellungen',
++  Language: 'Sprache',
++  'Changing the language reloads the atlas.': 'Beim Wechsel der Sprache wird der Atlas neu geladen.',
++  'Map labels': 'Kartenbeschriftungen',
++  'Show place names when zoomed in.': 'Ortsnamen beim Hineinzoomen anzeigen.',
++  'Group nearby markers': 'Nahe Marker gruppieren',
++  'Cluster points to keep dense areas readable.': 'Punkte bündeln, damit dichte Gebiete lesbar bleiben.',
++  'Reduce motion': 'Bewegung reduzieren',
++  'Use immediate map movements and quiet transitions.':
++    'Sofortige Kartenbewegungen und ruhige Übergänge verwenden.',
++  'Storage on this device': 'Speicher auf diesem Gerät',
++  'Your personal data is stored in IndexedDB on this device. Backups protect your work if app data is cleared. The map works completely offline.':
++    'Deine persönlichen Daten liegen in IndexedDB auf diesem Gerät. Backups schützen deine Arbeit, falls App-Daten gelöscht werden. Die Karte funktioniert komplett offline.',
++  'Persistent storage is enabled.': 'Dauerhafter Speicher ist aktiviert.',
++  'Your browser did not grant persistent storage. Local saves still work; keep an exported backup.':
++    'Dauerhafter Speicher wurde nicht gewährt. Lokales Speichern funktioniert trotzdem; behalte ein exportiertes Backup.',
++  'Protect local storage': 'Lokalen Speicher schützen',
++  Keyboard: 'Tastatur',
++  '/ to search · Escape to close the selected place or cancel placement · arrow keys to pan the focused map · + / − to zoom. Use the marker coordinate form to place a point without a mouse.':
++    '/ zum Suchen · Esc schließt den ausgewählten Ort oder bricht das Platzieren ab · Pfeiltasten verschieben die Karte · + / − zum Zoomen. Über das Koordinatenformular setzt du Punkte ohne Maus.',
++
++  // Regional research
++  'Discover Leonida': 'Leonida entdecken',
++  'Regional context. ': 'Regionaler Kontext. ',
++  'Official names and visible details. Exact locations are not established by these sources.':
++    'Offizielle Namen und sichtbare Details. Genaue Orte sind durch diese Quellen nicht belegt.',
++  'Sources reviewed': 'Quellen geprüft am',
++  'Individual screenshot publication dates are not supplied.':
++    'Veröffentlichungsdaten einzelner Screenshots sind nicht angegeben.',
++  '{count} discoveries': '{count} Entdeckungen',
++  'Sources for {title}': 'Quellen für {title}',
++  'Official image': 'Offizielles Bild',
++  'Official text': 'Offizieller Text',
++  'Travel opens the existing approximate region view, not the specific site described above.':
++    'Die Reise öffnet die ungefähre Regionsansicht, nicht den oben beschriebenen genauen Ort.',
++  'Explore the region: {name}': 'Region erkunden: {name}',
++  'Explore the region': 'Region erkunden',
++  'Explore {name} in 3D': '{name} in 3D erkunden',
++  'Official video sources': 'Offizielle Videoquellen',
++  'Rockstar’s video releases, with their published dates.':
++    'Videoveröffentlichungen von Rockstar mit Erscheinungsdatum.',
++
++  // Generated catalogue descriptions
++  'Unnamed community place ({id})': 'Unbenannter Ort der Community ({id})',
++  'Approximate community-mapped position.': 'Ungefähre, von der Community kartierte Position.',
++  'No game position supplied; this record is searchable only.':
++    'Keine Spielposition angegeben; dieser Eintrag ist nur über die Suche auffindbar.',
++  'Source uncertainty: {reasons}.': 'Unsicherheit laut Quelle: {reasons}.',
++  'Real-world reference (analogue only): {address}': 'Reales Vorbild (nur Analogie): {address}',
++  'unknown name': 'unbekannter Name',
++  unconfirmed: 'unbestätigt',
++  'may not exist': 'existiert evtl. nicht',
++  cancelled: 'gestrichen',
++  fictional: 'fiktiv',
++  demolished: 'abgerissen',
++  duplicate: 'Duplikat',
++
++  // Map
++  'Approximate GTADB community reconstruction of Leonida':
++    'Ungefähre GTADB-Community-Rekonstruktion von Leonida',
++  'The local basemap could not be loaded. Your saved places are still available.':
++    'Die lokale Grundkarte konnte nicht geladen werden. Deine gespeicherten Orte sind weiterhin verfügbar.',
++  'Choose a point inside the source map.': 'Wähle einen Punkt innerhalb der Karte.',
++  'Position chosen. Complete the marker details to save.':
++    'Position gewählt. Ergänze die Details, um den Marker zu speichern.',
++  'Map unavailable: {message}': 'Karte nicht verfügbar: {message}',
++  'The map could not be initialized.': 'Die Karte konnte nicht gestartet werden.',
++  'Explore {count} places': '{count} Orte erkunden',
++  '{title}, selected': '{title}, ausgewählt',
++  '{count} places at this position': '{count} Orte an dieser Position',
++  'Showing the first 30 records. Search the catalogue to find any other place.':
++    'Die ersten 30 Einträge werden angezeigt. Durchsuche den Katalog, um weitere Orte zu finden.',
++  'Marker moved in preview. Save its details to keep this position.':
++    'Marker in der Vorschau verschoben. Speichere die Details, um die Position zu behalten.',
++  'Pan to a point inside the source map.': 'Verschiebe die Karte zu einem Punkt innerhalb der Karte.',
++  'Map center chosen. Complete the marker details to save.':
++    'Kartenmitte gewählt. Ergänze die Details, um den Marker zu speichern.',
++  'Interactive map using approximate game coordinates. Use arrow keys to pan and plus or minus to zoom. Select a map marker or use the searchable place list.':
++    'Interaktive Karte mit ungefähren Spielkoordinaten. Pfeiltasten zum Verschieben, Plus oder Minus zum Zoomen. Wähle einen Marker oder nutze die durchsuchbare Ortsliste.',
++  'Leonida interactive map': 'Interaktive Leonida-Karte',
++  'Use map center': 'Kartenmitte verwenden',
++  'Choose the new marker position': 'Neue Markerposition wählen',
++  'Choose a position for your marker': 'Position für deinen Marker wählen',
++  'Map navigation': 'Kartennavigation',
++  'Zoom in': 'Hineinzoomen',
++  'Zoom out': 'Herauszoomen',
++  'Show full source coverage': 'Ganze Karte anzeigen',
++  '{count} places in view': '{count} Orte im Blick',
++  'Grouped for map performance': 'Für flüssige Darstellung gruppiert',
++  'Approximate community map': 'Ungefähre Community-Karte',
++  'Reload map': 'Karte neu laden',
++};
+diff --git a/src/i18n.ts b/src/i18n.ts
+new file mode 100644
+index 0000000..b060748
+--- /dev/null
++++ b/src/i18n.ts
+@@ -0,0 +1,52 @@
++/**
++ * Minimal i18n for the Android build: English strings are the keys, German is looked up.
++ * Language: stored choice → device language (de*) → English. Changing it reloads the app.
++ */
++import { DE } from './i18n-de';
++
++export type Language = 'de' | 'en';
++const STORAGE_KEY = 'leonida-atlas-language';
++
++function detectLanguage(): Language {
++  try {
++    const stored = localStorage.getItem(STORAGE_KEY);
++    if (stored === 'de' || stored === 'en') return stored;
++  } catch {
++    /* storage unavailable */
++  }
++  const preferred =
++    typeof navigator !== 'undefined' ? (navigator.languages?.[0] ?? navigator.language ?? '') : '';
++  return preferred.toLowerCase().startsWith('de') ? 'de' : 'en';
++}
++
++let current: Language = detectLanguage();
++if (typeof document !== 'undefined') document.documentElement.lang = current;
++
++export function getLanguage(): Language {
++  return current;
++}
++
++export function setLanguage(language: Language): void {
++  try {
++    localStorage.setItem(STORAGE_KEY, language);
++  } catch {
++    /* storage unavailable */
++  }
++  current = language;
++  location.reload();
++}
++
++/** Translate an English UI string; `{name}` placeholders are filled from `vars`. */
++export function t(english: string, vars?: Record<string, string | number>): string {
++  let text = current === 'de' ? (DE[english] ?? english) : english;
++  if (vars)
++    text = text.replace(/\{(\w+)\}/g, (match: string, key: string) =>
++      key in vars ? String(vars[key]) : match,
++    );
++  return text;
++}
++
++/** Locale-aware number formatting that follows the chosen UI language. */
++export function formatNumber(value: number): string {
++  return value.toLocaleString(current === 'de' ? 'de-DE' : 'en-US');
++}
+diff --git a/src/main.tsx b/src/main.tsx
+index 99ce247..5605faf 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -10,6 +10,8 @@ import { initializeAnalytics } from './app/analytics';
+ import { AnalyticsConsent } from './app/AnalyticsConsent';
+ import './app/atlas.css';
+ import './features/project/project.css';
++import { isAndroidShell } from './app/android';
++import { t } from './i18n';
+ 
+ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+   state = { failed: false };
+@@ -19,15 +21,15 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
+   render() {
+     return this.state.failed ? (
+       <main className="full-loading">
+-        <h1>Atlas could not open this view</h1>
+-        <p>Your local data has not been reset.</p>
++        <h1>{t('Atlas could not open this view')}</h1>
++        <p>{t('Your local data has not been reset.')}</p>
+         <button
+           className="button"
+           onClick={() => {
+             location.href = import.meta.env.BASE_URL;
+           }}
+         >
+-          Return to the map
++          {t('Return to the map')}
+         </button>
+       </main>
+     ) : (
+@@ -45,7 +47,8 @@ createRoot(document.getElementById('root')!).render(
+     </ErrorBoundary>
+   </StrictMode>,
+ );
+-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
++// The Android app serves every file from the APK, so the offline service worker is redundant there.
++if (import.meta.env.PROD && 'serviceWorker' in navigator && !isAndroidShell()) {
+   window.addEventListener('load', () => {
+     void navigator.serviceWorker
+       .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
