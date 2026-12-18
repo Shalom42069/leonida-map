@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF120B1E</color>
+    <color name="bg">#FF0F1E2A</color>
     <color name="icon_bg">#FF2A1450</color>
     <style name="Theme.LeonidaMap" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>

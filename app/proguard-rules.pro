@@ -1,1 +1,3 @@
-# Keine Reflection im Projekt – Standardregeln reichen.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

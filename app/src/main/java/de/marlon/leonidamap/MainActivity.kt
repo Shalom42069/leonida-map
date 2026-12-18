@@ -1,122 +1,238 @@
 package de.marlon.leonidamap
 
-import android.app.Activity
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.view.WindowCompat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
-import de.marlon.leonidamap.ui.DataScreen
-import de.marlon.leonidamap.ui.IgnController
-import de.marlon.leonidamap.ui.IgnScreen
-import de.marlon.leonidamap.ui.LeonidaTheme
-import de.marlon.leonidamap.ui.MapCamera
-import de.marlon.leonidamap.ui.MapScreen
-import de.marlon.leonidamap.ui.ProgressScreen
+import androidx.webkit.ServiceWorkerClientCompat
+import androidx.webkit.ServiceWorkerControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
+/**
+ * Hülle um Leonida Atlas (AGPL-3.0, github.com/navanem/gta6-leonida-atlas).
+ * Die komplette Web-App liegt offline in assets/atlas und wird über
+ * https://appassets.androidplatform.net/ ausgeliefert – so funktionieren
+ * IndexedDB (Favoriten, Notizen, eigene Marker), Routing und der 3D-Modus.
+ */
 class MainActivity : ComponentActivity() {
+
+    private lateinit var webView: WebView
+    private lateinit var loader: WebViewAssetLoader
+
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingSave: ByteArray? = null
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        fileCallback?.onReceiveValue(uri?.let { arrayOf(it) })
+        fileCallback = null
+    }
+
+    private val saveFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val bytes = pendingSave
+        pendingSave = null
+        if (uri == null || bytes == null) return@registerForActivityResult
+        val ok = runCatching {
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
+        }.getOrDefault(false)
+        toast(if (ok) "Backup gespeichert" else "Backup konnte nicht gespeichert werden")
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent { LeonidaTheme { App() } }
-    }
-}
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    MAP("Karte", Icons.Filled.Map),
-    IGN("IGN-Karte", Icons.Filled.Public),
-    PROGRESS("Fortschritt", Icons.Filled.Checklist),
-    DATA("Daten", Icons.Filled.Tune),
-}
+        loader = WebViewAssetLoader.Builder()
+            .setDomain(HOST)
+            .addPathHandler("/", AtlasPathHandler(assets))
+            .build()
 
-@Composable
-fun App(vm: MapViewModel = viewModel()) {
-    val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
-    var fullscreen by rememberSaveable { mutableStateOf(false) }
-    val camera = remember { MapCamera() }
-    val ign = remember { IgnController(context) }
-    val snackbar = remember { SnackbarHostState() }
+        val root = FrameLayout(this).apply { setBackgroundColor(BG) }
+        webView = WebView(this).apply { setBackgroundColor(BG) }
+        root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(root)
 
-    LaunchedEffect(vm.message) {
-        val msg = vm.message ?: return@LaunchedEffect
-        vm.message = null
-        snackbar.showSnackbar(msg)
-    }
-
-    LaunchedEffect(fullscreen) {
-        val window = (context as? Activity)?.window ?: return@LaunchedEffect
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        if (fullscreen) {
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller.show(WindowInsetsCompat.Type.systemBars())
+        // Inhalt nicht unter Statusleiste, Navigationsleiste, Kamera-Loch oder Tastatur
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val b = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
         }
-    }
-    BackHandler(enabled = fullscreen) { fullscreen = false }
-    BackHandler(enabled = !fullscreen && tab != Tab.MAP && !(tab == Tab.IGN && ign.canGoBack)) { tab = Tab.MAP }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (!fullscreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(
-                            selected = tab == t,
-                            onClick = { tab = t },
-                            icon = { Icon(t.icon, null) },
-                            label = { Text(t.label) },
-                        )
-                    }
+        with(webView.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mediaPlaybackRequiresUserGesture = true
+            setSupportMultipleWindows(false)
+            textZoom = 100
+        }
+        CookieManager.getInstance().setAcceptCookie(true)
+        webView.addJavascriptInterface(Bridge(), "AtlasAndroid")
+
+        val docStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        if (docStart) WebViewCompat.addDocumentStartJavaScript(webView, DOWNLOAD_PATCH, setOf("https://$HOST"))
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                if (url.host == HOST) return false
+                openExternal(url)
+                return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                if (!docStart) view.evaluateJavascript(DOWNLOAD_PATCH, null)
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams,
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                return try {
+                    pickFile.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    true
+                } catch (e: ActivityNotFoundException) {
+                    fileCallback = null
+                    false
                 }
             }
-        },
-    ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(if (fullscreen) PaddingValues() else padding)
+        }
+
+        // Normale (Nicht-Blob-)Downloads an den Browser geben
+        webView.setDownloadListener { url, _, _, _, _ ->
+            if (!url.startsWith("blob:")) openExternal(Uri.parse(url))
+        }
+
+        // Der Service Worker der Web-App lädt ebenfalls aus den App-Assets
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_SHOULD_INTERCEPT_REQUEST)
         ) {
-            when (tab) {
-                Tab.MAP -> MapScreen(vm, camera, fullscreen, { fullscreen = it }, onOpenData = { tab = Tab.DATA })
-                Tab.IGN -> IgnScreen(vm, ign, fullscreen) { fullscreen = it }
-                Tab.PROGRESS -> ProgressScreen(vm)
-                Tab.DATA -> DataScreen(vm)
+            ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(object : ServiceWorkerClientCompat() {
+                override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
+                    loader.shouldInterceptRequest(request.url)
+            })
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) webView.goBack() else finish()
+            }
+        })
+
+        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+            webView.loadUrl("https://$HOST/")
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+    }
+
+    override fun onPause() {
+        webView.onPause()
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = null
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    private fun openExternal(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (e: ActivityNotFoundException) {
+            toast("Keine App zum Öffnen gefunden")
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    /** Wird von der Web-App aufgerufen, wenn ein Backup heruntergeladen werden soll. */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun saveFile(name: String, base64: String) {
+            val bytes = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull() ?: return
+            runOnUiThread {
+                pendingSave = bytes
+                saveFile.launch(name.ifBlank { "leonida-atlas-backup.json" })
             }
         }
+    }
+
+    companion object {
+        const val HOST = "appassets.androidplatform.net"
+        private const val BG = 0xFF0F1E2A.toInt()
+
+        /** Leitet Blob-Downloads (Backups) an die App weiter, weil die WebView sie selbst nicht speichern kann. */
+        private val DOWNLOAD_PATCH = """
+            (function () {
+              if (window.__atlasAndroidPatched) return;
+              window.__atlasAndroidPatched = true;
+              var original = HTMLAnchorElement.prototype.click;
+              HTMLAnchorElement.prototype.click = function () {
+                if (this.download && this.href && this.href.indexOf('blob:') === 0 && window.AtlasAndroid) {
+                  var name = this.download;
+                  fetch(this.href).then(function (r) { return r.blob(); }).then(function (blob) {
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                      var s = String(reader.result);
+                      window.AtlasAndroid.saveFile(name, s.substring(s.indexOf(',') + 1));
+                    };
+                    reader.readAsDataURL(blob);
+                  });
+                  return;
+                }
+                return original.apply(this, arguments);
+              };
+            })();
+        """.trimIndent()
     }
 }
