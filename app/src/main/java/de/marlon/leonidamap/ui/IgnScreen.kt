@@ -115,11 +115,11 @@ class IgnController(context: Context) {
         }
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress = newProgress
+                this@IgnController.progress = newProgress
             }
 
             override fun onReceivedTitle(view: WebView, t: String?) {
-                if (!t.isNullOrBlank()) title = t
+                if (!t.isNullOrBlank()) this@IgnController.title = t
             }
         }
     }
