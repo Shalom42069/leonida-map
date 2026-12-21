@@ -1,5 +1,16 @@
+diff --git a/index.html b/index.html
+index 343f0e8..464d7d8 100644
+--- a/index.html
++++ b/index.html
+@@ -1,5 +1,5 @@
+ <!doctype html>
+-<html lang="en">
++<html lang="en" data-boot>
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 diff --git a/src/app/App.tsx b/src/app/App.tsx
-index 081e065..501d9f4 100644
+index 081e065..f326385 100644
 --- a/src/app/App.tsx
 +++ b/src/app/App.tsx
 @@ -1,6 +1,7 @@
@@ -10,16 +21,18 @@ index 081e065..501d9f4 100644
  import { filterPlaces } from '../domain/filter';
  import { DEFAULT_LAYERS } from '../features/map/layers';
  import MapView from '../features/map/MapView';
-@@ -19,6 +20,8 @@ import { Sidebar } from './Sidebar';
+@@ -19,6 +20,10 @@ import { Sidebar } from './Sidebar';
  import { resolveRoute } from './routes';
  import { updateAtlasHead } from './seo';
  import type { Position } from '../domain/types';
 +import { t } from '../i18n';
 +import { hydrateImports, useImportStore } from '../imports/store';
++import { haptic } from './android';
++import { PhoneNav, PhoneTopBar, usePhone, usePhoneStore } from './phone';
  
  const PlaceDetails = lazy(() => import('../features/library/PlaceDetails'));
  const MarkerEditor = lazy(() => import('../features/editor/MarkerEditor'));
-@@ -26,6 +29,7 @@ const BackupDialog = lazy(() => import('../features/library/BackupDialog'));
+@@ -26,6 +31,7 @@ const BackupDialog = lazy(() => import('../features/library/BackupDialog'));
  const SettingsDialog = lazy(() => import('../features/library/SettingsDialog'));
  const ExplorerView = lazy(() => import('../features/explorer/ExplorerView'));
  const ProjectPage = lazy(() => import('../features/project/ProjectPage'));
@@ -27,7 +40,7 @@ index 081e065..501d9f4 100644
  
  let cataloguePromise: ReturnType<typeof loadCatalogue> | undefined;
  for (const layer of DEFAULT_LAYERS) {
-@@ -33,6 +37,8 @@ for (const layer of DEFAULT_LAYERS) {
+@@ -33,6 +39,8 @@ for (const layer of DEFAULT_LAYERS) {
  }
  if (!atlasRegistry.sources.has('public'))
    atlasRegistry.registerDataSource({ id: 'public', load: loadCatalogue });
@@ -36,7 +49,7 @@ index 081e065..501d9f4 100644
  
  export default function App() {
    const [route, setRoute] = useState(() => resolveRoute(location.pathname, location.search));
-@@ -58,7 +64,23 @@ export default function App() {
+@@ -58,7 +66,24 @@ export default function App() {
    const ready = usePersistenceStore((s) => s.ready);
    const persistenceLoading = usePersistenceStore((s) => s.status === 'loading');
    const workspaceRevision = useWorkspaceStore((s) => s.revision);
@@ -44,6 +57,7 @@ index 081e065..501d9f4 100644
 +  const importedPlaces = useImportStore((s) => s.places);
 +  const foundIds = useImportStore((s) => s.found);
 +  const importDialog = useImportStore((s) => s.dialog);
++  const phone = usePhone();
 +  // Own categories change what type chips and pins show; re-render when they do.
 +  useImportStore((s) => s.categories);
 +  const allPlaces = useMemo(() => {
@@ -61,7 +75,15 @@ index 081e065..501d9f4 100644
    const deferredQuery = useDeferredValue(filters.query);
    const filtered = useMemo(
      () =>
-@@ -96,6 +118,12 @@ export default function App() {
+@@ -81,6 +106,7 @@ export default function App() {
+     (id: string) => {
+       const place = allPlaces.find((p) => p.id === id);
+       if (place) {
++        haptic('tap');
+         useMapStore.getState().select(place);
+         if (window.innerWidth < 1000) useUiStore.getState().setSidebar(false);
+       }
+@@ -96,8 +122,15 @@ export default function App() {
      useMapStore.getState().setEditor('none');
    }, []);
    const closeDialog = useCallback(() => useUiStore.getState().setDialog(null), []);
@@ -72,9 +94,13 @@ index 081e065..501d9f4 100644
 +    else if (useMapStore.getState().selectedId) useMapStore.getState().select(null);
 +  }, []);
    const goMap = useCallback(() => {
-     history.pushState({}, '', import.meta.env.BASE_URL);
+-    history.pushState({}, '', import.meta.env.BASE_URL);
++    // Replace, so "back" after closing 3D/About does not reopen it.
++    history.replaceState({}, '', import.meta.env.BASE_URL);
      setRoute(resolveRoute(location.pathname, location.search));
-@@ -112,6 +140,7 @@ export default function App() {
+   }, []);
+   function navigate(view: '3d' | 'about') {
+@@ -112,6 +145,7 @@ export default function App() {
    useEffect(() => {
      useMapStore.getState().setLayers([...atlasRegistry.layers.values()]);
      void hydrateUserData();
@@ -82,7 +108,7 @@ index 081e065..501d9f4 100644
      cataloguePromise ??= Promise.all(
        [...atlasRegistry.sources.values()].map((source) => source.load()),
      ).then((batches) => batches.flat());
-@@ -120,7 +149,7 @@ export default function App() {
+@@ -120,7 +154,7 @@ export default function App() {
        .catch(() =>
          useDomainStore
            .getState()
@@ -91,7 +117,7 @@ index 081e065..501d9f4 100644
        );
      const network = (event: Event) =>
        usePersistenceStore.setState({ offline: event.type === 'offline' });
-@@ -144,6 +173,41 @@ export default function App() {
+@@ -144,6 +178,46 @@ export default function App() {
        }
      };
      document.addEventListener('keydown', keyboard);
@@ -128,12 +154,17 @@ index 081e065..501d9f4 100644
 +        history.back();
 +        return true;
 +      }
++      // An active search is a layer too: back clears it before the app closes.
++      if (ui.filters.query) {
++        ui.setFilters({ query: '' });
++        return true;
++      }
 +      return false;
 +    };
      const channel =
        typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('leonida-atlas-local') : null;
      channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
-@@ -184,9 +248,9 @@ export default function App() {
+@@ -184,9 +258,9 @@ export default function App() {
      const initialPlace = allPlaces.find((place) => place.id === route.placeId);
      // Deep links must wait for the catalogue/local hydration before choosing a spawn.
      if (route.placeId && !initialPlace && (status === 'loading' || persistenceLoading))
@@ -145,7 +176,7 @@ index 081e065..501d9f4 100644
          <ExplorerView
            key={`${route.placeId ?? 'default'}:${workspaceRevision}`}
            initialPlace={initialPlace}
-@@ -198,17 +262,17 @@ export default function App() {
+@@ -198,17 +272,20 @@ export default function App() {
    }
    if (route.view === 'project')
      return (
@@ -155,23 +186,42 @@ index 081e065..501d9f4 100644
        </Suspense>
      );
    return (
-     <main className="atlas-app" data-details={Boolean(selected)}>
+-    <main className="atlas-app" data-details={Boolean(selected)}>
++    <main className="atlas-app" data-details={Boolean(selected)} data-phone={phone || undefined}>
        <a className="skip-link" href="#atlas-map-region">
 -        Skip to map
 +        {t('Skip to map')}
        </a>
-       <Sidebar places={filtered} />
+-      <Sidebar places={filtered} />
 -      <section className="map-workspace" id="atlas-map-region" aria-label="Interactive Leonida map">
++      <Sidebar places={filtered} onNavigate={navigate} />
++      {phone && sidebarOpen && (
++        <div className="sheet-scrim" onClick={() => useUiStore.getState().setSidebar(false)} />
++      )}
 +      <section className="map-workspace" id="atlas-map-region" aria-label={t('Interactive Leonida map')}>
          <MapView
            places={filtered}
            layers={layers}
-@@ -218,28 +282,29 @@ export default function App() {
+@@ -218,28 +295,43 @@ export default function App() {
            preferences={preferences}
            onSelect={select}
            onPlacePosition={placePosition}
 +          onBackgroundTap={backgroundTap}
          />
++        {phone && <PhoneTopBar resultCount={filtered.length} />}
++        {phone && editorMode === 'none' && !selected && (
++          <button
++            className="phone-fab"
++            disabled={!ready}
++            aria-label={t('Add marker')}
++            onClick={() => {
++              haptic('tap');
++              beginMarker();
++            }}
++          >
++            <MapPinPlus size={24} />
++          </button>
++        )}
          <div className="map-topbar">
            <button
              className="button sidebar-toggle"
@@ -201,7 +251,7 @@ index 081e065..501d9f4 100644
                onClick={() => navigate('about')}
              >
                <Info size={19} />
-@@ -250,7 +315,7 @@ export default function App() {
+@@ -250,7 +342,7 @@ export default function App() {
            <div className="map-notice inline-error" role="alert">
              {error}
              <button className="text-button" onClick={() => location.reload()}>
@@ -210,7 +260,7 @@ index 081e065..501d9f4 100644
              </button>
            </div>
          )}
-@@ -259,16 +324,16 @@ export default function App() {
+@@ -259,16 +351,16 @@ export default function App() {
              <MapPinPlus size={19} />
              <span>
                {editorMode === 'create'
@@ -231,7 +281,7 @@ index 081e065..501d9f4 100644
                <X size={18} />
              </button>
            </div>
-@@ -277,7 +342,7 @@ export default function App() {
+@@ -277,7 +369,7 @@ export default function App() {
        <Suspense
          fallback={
            <div className="loading-panel" role="status">
@@ -240,29 +290,44 @@ index 081e065..501d9f4 100644
            </div>
          }
        >
-@@ -285,6 +350,7 @@ export default function App() {
+@@ -285,7 +377,9 @@ export default function App() {
          {editorOpen && <MarkerEditor position={draftPosition} onClose={closeEditor} />}
          {dialog === 'backup' && <BackupDialog onClose={closeDialog} />}
          {dialog === 'settings' && <SettingsDialog onClose={closeDialog} />}
 +        {importDialog && <ImportDialog />}
        </Suspense>
++      {phone && <PhoneNav />}
      </main>
    );
+ }
 diff --git a/src/app/Modal.tsx b/src/app/Modal.tsx
-index c51ef0e..9811bd4 100644
+index c51ef0e..ca180a3 100644
 --- a/src/app/Modal.tsx
 +++ b/src/app/Modal.tsx
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  import { useEffect, useRef } from 'react';
  import type { ReactNode } from 'react';
  import { X } from 'lucide-react';
 +import { t } from '../i18n';
++import { useSheetDrag } from './phone';
  
  export function Modal({
    title,
-@@ -30,7 +31,7 @@ export function Modal({
+@@ -21,6 +23,7 @@ export function Modal({
+       if (previous instanceof HTMLElement) previous.focus();
+     };
+   }, []);
++  const drag = useSheetDrag(ref, { onDismiss: onClose });
+   return (
+     <dialog ref={ref} className="atlas-dialog" aria-label={title}
+       onCancel={(event) => {
+@@ -28,9 +31,10 @@ export function Modal({
+         onClose();
+       }}
      >
-       <header className="panel-heading">
+-      <header className="panel-heading">
++      <header className="panel-heading" {...drag}>
++        <span className="sheet-grabber" aria-hidden="true" />
          <h2>{title}</h2>
 -        <button className="icon-button" aria-label="Close dialog" onClick={onClose}>
 +        <button className="icon-button" aria-label={t('Close dialog')} onClick={onClose}>
@@ -270,7 +335,7 @@ index c51ef0e..9811bd4 100644
          </button>
        </header>
 diff --git a/src/app/Sidebar.tsx b/src/app/Sidebar.tsx
-index 9409bdd..026397b 100644
+index 9409bdd..a263d1c 100644
 --- a/src/app/Sidebar.tsx
 +++ b/src/app/Sidebar.tsx
 @@ -1,4 +1,4 @@
@@ -287,7 +352,7 @@ index 9409bdd..026397b 100644
    Layers,
    MapPin,
    Search,
-@@ -13,19 +14,23 @@ import {
+@@ -13,19 +14,26 @@ import {
    X,
  } from 'lucide-react';
  import type { Category, Place } from '../domain/types';
@@ -295,6 +360,9 @@ index 9409bdd..026397b 100644
 +import { useDomainStore, useMapStore, useUiStore, useUserStore } from '../stores/atlas';
 +import { POI_GROUPS, allPoiTypes } from '../domain/poi';
 +import { setShowEmpty, useImportStore } from '../imports/store';
++import { haptic } from './android';
++import { MoreActions, usePhone, usePhoneStore, useSheetDrag } from './phone';
++import { poiType } from '../domain/poi';
 +import { useOpenDataStore } from '../data/open-data';
  import { SavedPlaces } from '../features/library/SavedPlaces';
  import { Status } from './Status';
@@ -319,7 +387,7 @@ index 9409bdd..026397b 100644
  ];
  
  function LayerManager() {
-@@ -51,7 +56,7 @@ function LayerManager() {
+@@ -51,7 +59,7 @@ function LayerManager() {
    return (
      <div className="layer-manager">
        <p className="panel-intro">
@@ -328,7 +396,7 @@ index 9409bdd..026397b 100644
        </p>
        {ordered.map((layer, index) => (
          <div className="layer-row" key={layer.id}>
-@@ -71,14 +76,14 @@ function LayerManager() {
+@@ -71,14 +79,14 @@ function LayerManager() {
              />
              <span className="layer-dot" style={{ background: layer.style.color }} />
              <span>
@@ -346,7 +414,7 @@ index 9409bdd..026397b 100644
                disabled={index === 0}
                onClick={() => move(layer.id, -1)}
              >
-@@ -86,7 +91,7 @@ function LayerManager() {
+@@ -86,7 +94,7 @@ function LayerManager() {
              </button>
              <button
                className="icon-button"
@@ -355,7 +423,7 @@ index 9409bdd..026397b 100644
                disabled={index === ordered.length - 1}
                onClick={() => move(layer.id, 1)}
              >
-@@ -96,8 +101,7 @@ function LayerManager() {
+@@ -96,8 +104,7 @@ function LayerManager() {
          </div>
        ))}
        <p className="empty-state">
@@ -365,16 +433,49 @@ index 9409bdd..026397b 100644
        </p>
      </div>
    );
-@@ -125,7 +129,7 @@ function Results({ places }: { places: Place[] }) {
+@@ -119,13 +126,40 @@ function Results({ places }: { places: Place[] }) {
+     if (result instanceof HTMLButtonElement) result.focus();
+   }, [limit]);
+   function select(place: Place) {
++    haptic('tap');
+     useMapStore.getState().select(place);
+     if (window.innerWidth < 1000) useUiStore.getState().setSidebar(false);
+   }
++  const phone = usePhone();
++  const view = usePhoneStore((s) => s.exploreView);
++  const showFilters = !phone || view === 'filters';
++  const showResults = !phone || view === 'results';
    return (
      <>
++      {phone && (
++        <div className="segmented" role="tablist" aria-label={t('Explore')}>
++          {(['filters', 'results'] as const).map((id) => (
++            <button
++              key={id}
++              role="tab"
++              aria-selected={view === id}
++              className={view === id ? 'is-active' : ''}
++              onClick={() => {
++                haptic('tick');
++                usePhoneStore.getState().setExploreView(id);
++              }}
++            >
++              {id === 'filters'
++                ? t('Filters')
++                : t('{count} results', { count: formatNumber(places.length) })}
++            </button>
++          ))}
++        </div>
++      )}
++      {showFilters && (
++      <>
        <div className="filter-controls">
 -        <label htmlFor="category">Browse categories</label>
 +        <label htmlFor="category">{t('Browse categories')}</label>
          <select
            id="category"
            value={filters.category}
-@@ -148,11 +152,11 @@ function Results({ places }: { places: Place[] }) {
+@@ -148,11 +182,11 @@ function Results({ places }: { places: Place[] }) {
                  useUiStore.getState().setFilters({ favoritesOnly: e.target.checked })
                }
              />
@@ -388,7 +489,7 @@ index 9409bdd..026397b 100644
              value={filters.evidence}
              onChange={(e) =>
                useUiStore
-@@ -160,26 +164,27 @@ function Results({ places }: { places: Place[] }) {
+@@ -160,45 +194,74 @@ function Results({ places }: { places: Place[] }) {
                  .setFilters({ evidence: e.target.value as 'all' | 'approximate' | 'uncertain' })
              }
            >
@@ -402,6 +503,26 @@ index 9409bdd..026397b 100644
          </div>
        </div>
 +      <TypeFilter />
++      </>
++      )}
++      {phone && showFilters && (
++        <div className="sheet-actions">
++          <button className="button" onClick={() => useUiStore.getState().resetFilters()}>
++            {t('Reset')}
++          </button>
++          <button
++            className="button primary"
++            onClick={() => {
++              haptic('tap');
++              useUiStore.getState().setSidebar(false);
++            }}
++          >
++            {t('Show {count} on the map', { count: formatNumber(places.length) })}
++          </button>
++        </div>
++      )}
++      {showResults && (
++      <>
        <div className="results-count">
 -        <span>{places.length.toLocaleString()} results</span>
 +        <span>{t('{count} results', { count: formatNumber(places.length) })}</span>
@@ -424,15 +545,26 @@ index 9409bdd..026397b 100644
            {places.slice(0, limit).map((place) => (
              <button
                className={`place-result ${selectedId === place.id ? 'active' : ''}`}
-@@ -188,17 +193,17 @@ function Results({ places }: { places: Place[] }) {
+               key={place.id}
+               onClick={() => select(place)}
              >
-               <MapPin size={19} />
+-              <MapPin size={19} />
++              {poiType(place.poi?.[0]) ? (
++                <span className="result-glyph" aria-hidden="true">
++                  {poiType(place.poi?.[0])?.icon}
++                </span>
++              ) : (
++                <MapPin size={19} />
++              )}
                <span>
 -                <strong>{place.title || 'Unnamed entry'}</strong>
 +                <strong>{place.title || t('Unnamed entry')}</strong>
                  <small>
-                   {!place.position
+-                  {!place.position
 -                    ? 'Unpositioned'
++                  {poiType(place.poi?.[0]) && place.evidence !== 'personal'
++                    ? `${t(poiType(place.poi?.[0])!.name)}${place.sub ? ` · ${place.sub}` : ''}${place.found ? ' · ✓' : ''}`
++                    : !place.position
 +                    ? t('Unpositioned')
                      : place.evidence === 'personal'
 -                      ? 'Personal marker'
@@ -448,7 +580,7 @@ index 9409bdd..026397b 100644
                  </small>
                </span>
                <ChevronRight size={16} />
-@@ -215,7 +220,7 @@ function Results({ places }: { places: Place[] }) {
+@@ -215,27 +278,74 @@ function Results({ places }: { places: Place[] }) {
              setLimit((n) => n + 50);
            }}
          >
@@ -456,13 +588,65 @@ index 9409bdd..026397b 100644
 +          {t('Show next {count} places', { count: Math.min(50, places.length - limit) })}
          </button>
        )}
++      </>
++      )}
      </>
-@@ -227,15 +232,15 @@ export function Sidebar({ places }: { places: Place[] }) {
+   );
+ }
+ 
+-export function Sidebar({ places }: { places: Place[] }) {
++export function Sidebar({
++  places,
++  onNavigate,
++}: {
++  places: Place[];
++  onNavigate: (target: '3d' | 'about') => void;
++}) {
+   const tab = useUiStore((s) => s.tab);
    const open = useUiStore((s) => s.sidebarOpen);
    const query = useUiStore((s) => s.filters.query);
++  // The field itself answers instantly; map and lists follow once typing pauses, so a
++  // keystroke never waits for 29,000 places to be re-filtered.
++  const [typed, setTyped] = useState(query);
++  const pending = useRef(0);
++  useEffect(() => {
++    window.clearTimeout(pending.current);
++    setTyped(query);
++  }, [query]);
++  useEffect(() => () => window.clearTimeout(pending.current), []);
++  const phone = usePhone();
++  const more = usePhoneStore((s) => s.more) && phone;
++  const sheet = useRef<HTMLElement>(null);
++  const drag = useSheetDrag(sheet, { onDismiss: () => useUiStore.getState().setSidebar(false) });
++  // Each page of the sheet starts at its top, like switching destinations in a native app.
++  const content = useRef<HTMLDivElement>(null);
++  useEffect(() => {
++    content.current?.scrollTo({ top: 0 });
++  }, [tab, more, open]);
    return (
 -    <aside className="sidebar" data-open={open} aria-label="Atlas sidebar">
-+    <aside className="sidebar" data-open={open} aria-label={t('Atlas sidebar')}>
++    <aside
++      ref={sheet}
++      className="sidebar"
++      data-open={open}
++      data-page={more ? 'more' : tab}
++      aria-label={t('Atlas sidebar')}
++      // A closed sheet stays mounted for its slide animation but must not take focus or taps.
++      inert={phone && !open ? true : undefined}
++    >
++      {phone && (
++        <div className="sheet-grab" {...drag}>
++          <span className="sheet-grabber" aria-hidden="true" />
++          <strong>{more ? t('More') : tab === 'saved' ? t('Saved') : t('Explore')}</strong>
++          <button
++            className="icon-button"
++            aria-label={t('Close sidebar')}
++            onClick={() => useUiStore.getState().setSidebar(false)}
++          >
++            <X size={22} />
++          </button>
++        </div>
++      )}
        <header className="brand-header">
          <div>
            <h1>LEONIDA ATLAS</h1>
@@ -476,18 +660,32 @@ index 9409bdd..026397b 100644
            onClick={() => useUiStore.getState().setSidebar(false)}
          >
            <X size={21} />
-@@ -247,22 +252,22 @@ export function Sidebar({ places }: { places: Place[] }) {
+@@ -246,23 +356,33 @@ export function Sidebar({ places }: { places: Place[] }) {
+         <input
            id="atlas-search"
            type="search"
++          enterKeyHint="search"
++          onKeyDown={(e) => {
++            if (e.key === 'Enter') e.currentTarget.blur();
++          }}
            maxLength={250}
 -          placeholder="Search places, regions, tags"
 -          aria-label="Search places, regions, tags"
+-          value={query}
 +          placeholder={t('Search places, regions, tags')}
 +          aria-label={t('Search places, regions, tags')}
-           value={query}
++          value={typed}
            onChange={(e) => {
-             useUiStore.getState().setFilters({ query: e.target.value });
-             useUiStore.getState().setTab('explore');
+-            useUiStore.getState().setFilters({ query: e.target.value });
+-            useUiStore.getState().setTab('explore');
++            const value = e.target.value;
++            setTyped(value);
++            window.clearTimeout(pending.current);
++            pending.current = window.setTimeout(() => {
++              useUiStore.getState().setFilters({ query: value });
++              useUiStore.getState().setTab('explore');
++              usePhoneStore.getState().setExploreView('results');
++            }, 160);
            }}
          />
 -        <kbd>/</kbd>
@@ -506,7 +704,25 @@ index 9409bdd..026397b 100644
            ] as const
          ).map((item) => (
            <button
-@@ -294,17 +299,237 @@ export function Sidebar({ places }: { places: Place[] }) {
+@@ -276,8 +396,15 @@ export function Sidebar({ places }: { places: Place[] }) {
+           </button>
+         ))}
+       </nav>
+-      <div className="sidebar-content">
+-        {tab === 'explore' ? (
++      <div className="sidebar-content" ref={content}>
++        {more ? (
++          <>
++            <MoreActions onNavigate={onNavigate} />
++            <h3 className="sheet-section">{t('Layers')}</h3>
++            <LayerManager />
++            <Status />
++          </>
++        ) : tab === 'explore' ? (
+           <Results places={places} />
+         ) : tab === 'layers' ? (
+           <LayerManager />
+@@ -294,17 +421,239 @@ export function Sidebar({ places }: { places: Place[] }) {
                useUiStore.getState().setDialog('settings');
              }}>
              <Settings size={17} />
@@ -575,11 +791,13 @@ index 9409bdd..026397b 100644
 +      subs: [...subs.entries()].sort((a, b) => a[0].localeCompare(b[0])),
 +    };
 +  }, [places, imported, foundIds, markers, types]);
-+  const toggle = (id: string) =>
++  const toggle = (id: string) => {
++    haptic('tick');
 +    useUiStore.getState().setFilters({
 +      types: types.includes(id) ? types.filter((type) => type !== id) : [...types, id],
 +      sub: null,
 +    });
++  };
 +  const all = allPoiTypes();
 +  const hiddenEmpty = all.filter((type) => (counts.total.get(type.id) ?? 0) === 0).length;
 +  const hinted = emptyHint ? all.find((type) => type.id === emptyHint) : undefined;
@@ -786,10 +1004,10 @@ index 08e6e8b..8d74144 100644
        </div>
 diff --git a/src/app/android.ts b/src/app/android.ts
 new file mode 100644
-index 0000000..9a11af4
+index 0000000..0b79d72
 --- /dev/null
 +++ b/src/app/android.ts
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,89 @@
 +/** Bridge to the Leonida Map Android shell (window.AtlasAndroid), when present. */
 +interface AtlasAndroidBridge {
 +  saveFile?: (name: string, base64: string) => void;
@@ -799,6 +1017,8 @@ index 0000000..9a11af4
 +  isAutoUpdate?: () => boolean;
 +  setAutoUpdate?: (enabled: boolean) => void;
 +  checkForUpdates?: () => void;
++  insets?: () => string;
++  haptic?: (kind: string) => void;
 +}
 +
 +function bridge(): AtlasAndroidBridge | undefined {
@@ -839,6 +1059,43 @@ index 0000000..9a11af4
 +    setAuto: (enabled) => b.setAutoUpdate?.(enabled),
 +    check: () => b.checkForUpdates?.(),
 +  };
++}
++
++/**
++ * Short haptic feedback on the phone (no-op in a browser). Kinds: "tap" for a press,
++ * "tick" for a snap or step, "confirm" for a completed action, "long" for a long press.
++ */
++export function haptic(kind: 'tap' | 'tick' | 'confirm' | 'reject' | 'long' = 'tap'): void {
++  try {
++    bridge()?.haptic?.(kind);
++  } catch {
++    // Feedback is optional.
++  }
++}
++
++function applyInsets(value: string): void {
++  const [top, right, bottom, left] = value.split(',').map((part) => Number(part) || 0);
++  const style = document.documentElement.style;
++  style.setProperty('--sat', `${top ?? 0}px`);
++  style.setProperty('--sar', `${right ?? 0}px`);
++  style.setProperty('--sab', `${bottom ?? 0}px`);
++  style.setProperty('--sal', `${left ?? 0}px`);
++}
++
++/**
++ * The Android shell draws the page behind the status and navigation bars and reports their
++ * sizes; the layout keeps controls clear of them through --sat/--sar/--sab/--sal.
++ */
++export function initSystemInsets(): void {
++  const native = bridge();
++  if (typeof native?.insets !== 'function') return;
++  document.documentElement.dataset.shell = 'android';
++  try {
++    applyInsets(native.insets());
++  } catch {
++    // Keep the CSS defaults.
++  }
++  (window as unknown as { __atlasInsets?: (value: string) => void }).__atlasInsets = applyInsets;
 +}
 diff --git a/src/app/atlas.css b/src/app/atlas.css
 index bd21130..2da8d24 100644
@@ -1157,6 +1414,1125 @@ index bd21130..2da8d24 100644
 +  display: block;
 +  opacity: 0.75;
 +}
+diff --git a/src/app/phone.css b/src/app/phone.css
+new file mode 100644
+index 0000000..5f6982d
+--- /dev/null
++++ b/src/app/phone.css
+@@ -0,0 +1,795 @@
++/* No flash of the pre-rendered text page while the app starts. */
++html {
++  background: #0b202c;
++}
++html[data-boot] #root {
++  visibility: hidden;
++}
++
++/*
++ * Phone layout (Android app and narrow browsers): edge-to-edge map, search bar with quick
++ * chips, bottom navigation, bottom sheets. Loaded after atlas.css and scoped to small screens,
++ * so the desktop layout stays as upstream ships it.
++ */
++:root {
++  /* System bar sizes; the Android shell overrides these with the real insets. */
++  --sat: env(safe-area-inset-top, 0px);
++  --sar: env(safe-area-inset-right, 0px);
++  --sab: env(safe-area-inset-bottom, 0px);
++  --sal: env(safe-area-inset-left, 0px);
++  --nav-h: calc(64px + var(--sab));
++  --sheet-ease: cubic-bezier(0.2, 0, 0, 1);
++  --state: #ffffff14;
++}
++.phone-top,
++.phone-nav,
++.phone-fab,
++.sheet-grab,
++.sheet-scrim,
++.sheet-grabber {
++  display: none;
++}
++
++/* The styled label is the control; the browser's own file button stays out of sight. */
++.file-label + input[type='file'] {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  opacity: 0;
++  pointer-events: none;
++}
++
++@media (max-width: 999px) {
++  :root {
++    font-family: Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
++    font-size: 15px;
++    --surface: #0d222e;
++    --surface-raised: #16303c;
++    --surface-high: #1e3b48;
++    --border: #2f4a56;
++  }
++  html,
++  body {
++    overscroll-behavior: none;
++    -webkit-user-select: none;
++    user-select: none;
++    -webkit-touch-callout: none;
++  }
++  input,
++  textarea,
++  .detail-scroll p,
++  .detail-scroll dd,
++  .safe-code-value {
++    -webkit-user-select: text;
++    user-select: text;
++  }
++  .atlas-app {
++    position: relative;
++  }
++  .map-workspace {
++    position: absolute;
++    inset: 0;
++  }
++  /* The old top bar (menu, marker, 3D, info) is replaced by search bar, FAB and "More". */
++  .map-topbar {
++    display: none;
++  }
++
++  /* ── Search bar and quick chips ── */
++  .phone-top {
++    display: grid;
++    gap: 8px;
++    position: absolute;
++    top: calc(var(--sat) + 8px);
++    left: 0;
++    right: 0;
++    z-index: 460;
++    pointer-events: none;
++  }
++  .phone-search {
++    display: flex;
++    align-items: center;
++    margin: 0 calc(12px + var(--sar)) 0 calc(12px + var(--sal));
++    height: 52px;
++    border-radius: 26px;
++    background: var(--surface-raised);
++    box-shadow:
++      0 1px 3px #0006,
++      0 4px 12px #0004;
++    pointer-events: auto;
++    overflow: hidden;
++  }
++  .phone-search-main {
++    flex: 1;
++    min-width: 0;
++    height: 100%;
++    display: flex;
++    align-items: center;
++    gap: 12px;
++    padding: 0 8px 0 18px;
++    border: 0;
++    background: none;
++    font-size: 16px;
++    text-align: left;
++  }
++  .phone-search-main > span {
++    flex: 1;
++    min-width: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++  }
++  .phone-search-main .is-placeholder {
++    color: var(--muted);
++  }
++  .phone-search-main small {
++    color: var(--accent);
++    font-size: 13px;
++    font-variant-numeric: tabular-nums;
++  }
++  .phone-search-clear {
++    width: 52px;
++    height: 52px;
++    display: grid;
++    place-items: center;
++    border: 0;
++    background: none;
++    color: var(--muted);
++  }
++  .phone-chips {
++    display: flex;
++    gap: 8px;
++    padding: 2px calc(12px + var(--sar)) 6px calc(12px + var(--sal));
++    overflow-x: auto;
++    scrollbar-width: none;
++    pointer-events: auto;
++    scroll-snap-type: x proximity;
++    overscroll-behavior-x: contain;
++  }
++  .phone-chips::-webkit-scrollbar {
++    display: none;
++  }
++  .phone-chip {
++    flex: none;
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++    height: 36px;
++    padding: 0 12px;
++    border: 1px solid #ffffff1f;
++    border-radius: 10px;
++    background: #0d222ef5;
++    box-shadow: 0 1px 3px #0005;
++    font-size: 14px;
++    font-weight: 500;
++    white-space: nowrap;
++    scroll-snap-align: start;
++    transition:
++      background-color 0.15s,
++      border-color 0.15s,
++      transform 0.1s;
++  }
++  .phone-chip small {
++    display: inline-grid;
++    place-items: center;
++    min-width: 18px;
++    height: 18px;
++    padding: 0 5px;
++    border-radius: 9px;
++    background: var(--accent);
++    color: #06212a;
++    font-size: 11px;
++    font-weight: 700;
++  }
++  .phone-chip.is-active {
++    background: var(--accent);
++    border-color: var(--accent);
++    color: #06212a;
++  }
++  .phone-chip:active {
++    transform: scale(0.96);
++  }
++
++  /* ── Bottom navigation ── */
++  .phone-nav {
++    display: grid;
++    grid-template-columns: repeat(4, 1fr);
++    position: absolute;
++    left: 0;
++    right: 0;
++    bottom: 0;
++    height: var(--nav-h);
++    padding: 0 var(--sar) var(--sab) var(--sal);
++    background: var(--surface-raised);
++    border-top: 1px solid #ffffff0f;
++    z-index: 800;
++  }
++  .phone-nav button {
++    display: grid;
++    justify-items: center;
++    align-content: center;
++    gap: 4px;
++    border: 0;
++    background: none;
++    color: var(--muted);
++    font-size: 12px;
++    font-weight: 500;
++    letter-spacing: 0.02em;
++  }
++  .phone-nav-icon {
++    display: grid;
++    place-items: center;
++    width: 64px;
++    height: 32px;
++    border-radius: 16px;
++    transition:
++      background-color 0.2s,
++      width 0.25s var(--sheet-ease);
++  }
++  .phone-nav button:active .phone-nav-icon {
++    background: var(--state);
++  }
++  .phone-nav button.is-active {
++    color: #f3f5ec;
++    font-weight: 700;
++  }
++  .phone-nav button.is-active .phone-nav-icon {
++    background: #2c5a5a;
++    color: #d8fff6;
++  }
++
++  /* ── Floating action button: add own marker ── */
++  .phone-fab {
++    display: grid;
++    place-items: center;
++    position: absolute;
++    right: calc(16px + var(--sar));
++    bottom: calc(var(--nav-h) + 16px);
++    width: 56px;
++    height: 56px;
++    border: 0;
++    border-radius: 16px;
++    background: var(--accent);
++    color: #06212a;
++    box-shadow:
++      0 3px 6px #0007,
++      0 6px 16px #0005;
++    z-index: 455;
++    transition: transform 0.12s;
++  }
++  .phone-fab:active {
++    transform: scale(0.94);
++  }
++
++  /* ── Map furniture clears the bars ── */
++  .atlas-map-navigation {
++    right: calc(16px + var(--sar));
++    bottom: calc(var(--nav-h) + 88px);
++    top: auto;
++  }
++  /* Pinch and double tap zoom on a phone; only "show everything" stays as a button. */
++  .atlas-map-navigation button:not(:last-child) {
++    display: none;
++  }
++  .atlas-map-navigation button:last-child {
++    width: 44px;
++    height: 44px;
++    border-radius: 22px;
++  }
++  .atlas-map-caption {
++    left: calc(12px + var(--sal));
++    bottom: calc(var(--nav-h) + 22px);
++  }
++  .atlas-map-attribution {
++    left: calc(12px + var(--sal));
++    right: auto;
++    bottom: calc(var(--nav-h) + 4px);
++    max-width: calc(100% - 96px);
++    white-space: nowrap;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    font-size: 9px;
++    opacity: 0.75;
++  }
++  .placement-notice {
++    top: calc(var(--sat) + 116px);
++    border-radius: 16px;
++  }
++  .map-notice {
++    top: calc(var(--sat) + 116px);
++  }
++
++  /* ── Sheets ── */
++  .sheet-grabber {
++    display: block;
++    position: absolute;
++    top: 8px;
++    left: 50%;
++    width: 36px;
++    height: 4px;
++    margin-left: -18px;
++    border-radius: 2px;
++    background: #ffffff59;
++  }
++  .sheet-scrim {
++    display: block;
++    position: absolute;
++    inset: 0;
++    z-index: 650;
++    background: #020d1299;
++    animation: scrim-in 0.25s ease-out both;
++  }
++  @keyframes scrim-in {
++    from {
++      opacity: 0;
++    }
++  }
++  @keyframes sheet-up {
++    from {
++      transform: translateY(100%);
++    }
++  }
++
++  /* Main sheet: explore / saved / more */
++  .sidebar,
++  .sidebar[data-open='false'] {
++    display: flex;
++    position: absolute;
++    inset: auto 0 var(--nav-h) 0;
++    top: calc(var(--sat) + 28px);
++    width: 100%;
++    border: 0;
++    border-radius: 28px 28px 0 0;
++    background: var(--surface);
++    box-shadow: 0 -8px 30px #0006;
++    z-index: 700;
++    transform: translateY(0);
++    transition:
++      transform 0.32s var(--sheet-ease),
++      visibility 0s;
++    will-change: transform;
++  }
++  .sidebar[data-open='false'] {
++    transform: translateY(calc(100% + var(--nav-h)));
++    visibility: hidden;
++    transition:
++      transform 0.26s cubic-bezier(0.3, 0, 1, 1),
++      visibility 0s 0.26s;
++  }
++  .sheet-grab {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    position: relative;
++    flex: none;
++    padding: 18px 8px 4px 22px;
++    touch-action: none;
++  }
++  .sheet-grab strong {
++    font-size: 20px;
++    font-weight: 600;
++  }
++  .sidebar .brand-header,
++  .sidebar .sidebar-tabs,
++  .sidebar .sidebar-footer {
++    display: none;
++  }
++  .sidebar:not([data-page='explore']) .search-field {
++    display: none;
++  }
++  .sidebar .search-field {
++    flex: none;
++    margin: 6px 16px 10px;
++    height: 52px;
++    padding: 0 16px;
++    border: 0;
++    border-radius: 26px;
++    background: var(--surface-high);
++  }
++  .sidebar .search-field input {
++    border: 0;
++    border-radius: 0;
++    background: none;
++    box-shadow: none;
++    min-height: 0;
++    flex: 1;
++    font-size: 16px;
++    padding: 0;
++    height: 100%;
++    color: inherit;
++    outline: none;
++  }
++  .sidebar-content {
++    padding: 4px 16px calc(20px + var(--sab));
++    overscroll-behavior: contain;
++  }
++  .segmented {
++    display: grid;
++    grid-template-columns: 1fr 1fr;
++    position: sticky;
++    top: -4px;
++    z-index: 2;
++    margin: 0 0 12px;
++    padding: 4px 0 8px;
++    background: var(--surface);
++  }
++  .segmented button {
++    min-height: 44px;
++    border: 1px solid #7d949c;
++    background: none;
++    font-size: 14px;
++    font-weight: 500;
++    transition: background-color 0.15s;
++  }
++  .segmented button:first-child {
++    border-radius: 22px 0 0 22px;
++  }
++  .segmented button:last-child {
++    border-radius: 0 22px 22px 0;
++    border-left: 0;
++  }
++  .segmented button.is-active {
++    background: #2c5a5a;
++    color: #d8fff6;
++    font-weight: 600;
++  }
++  .sheet-actions {
++    display: grid;
++    grid-template-columns: auto 1fr;
++    gap: 10px;
++    position: sticky;
++    bottom: calc(-20px - var(--sab));
++    margin: 14px -16px calc(-20px - var(--sab));
++    padding: 12px 16px calc(12px + var(--sab));
++    background: linear-gradient(#0d222e00, var(--surface) 28%);
++  }
++  .sheet-section {
++    margin: 22px 4px 8px;
++    font-size: 13px;
++    letter-spacing: 0.06em;
++    text-transform: uppercase;
++    color: var(--muted);
++  }
++  .more-actions {
++    display: grid;
++    gap: 2px;
++  }
++  .more-row {
++    display: flex;
++    align-items: center;
++    gap: 18px;
++    min-height: 64px;
++    padding: 8px 12px;
++    border: 0;
++    border-radius: 16px;
++    background: none;
++    text-align: left;
++  }
++  .more-row:active,
++  .place-result:active,
++  .progress-row:active {
++    background: var(--state);
++  }
++  .more-row svg {
++    color: var(--accent);
++  }
++  .more-row strong {
++    display: block;
++    font-size: 16px;
++    font-weight: 500;
++  }
++  .more-row small {
++    display: block;
++    margin-top: 2px;
++    font-size: 13px;
++    color: var(--muted);
++  }
++  .place-result {
++    min-height: 60px;
++    border-radius: 14px;
++    gap: 14px;
++  }
++  .place-result strong {
++    font-size: 15px;
++    font-weight: 500;
++  }
++  .place-result small {
++    font-size: 13px;
++  }
++  .place-result {
++    border-bottom: 0;
++    padding: 8px;
++  }
++  .place-result > .result-glyph {
++    flex: none;
++    display: grid;
++    place-items: center;
++    width: 40px;
++    height: 40px;
++    border-radius: 20px;
++    background: var(--surface-high);
++    font-size: 19px;
++  }
++  .type-filter summary {
++    min-height: 44px;
++    display: flex;
++    align-items: center;
++    font-size: 12.5px;
++  }
++  .type-chip,
++  .kind-picker button {
++    border-radius: 10px;
++    transition:
++      background-color 0.15s,
++      transform 0.1s;
++  }
++  .type-chip:active,
++  .kind-picker button:active {
++    transform: scale(0.96);
++  }
++
++  /* Place details: peeking sheet above the navigation bar */
++  .detail-panel {
++    position: absolute;
++    inset: auto 0 var(--nav-h) 0;
++    top: auto;
++    width: 100%;
++    height: min(46dvh, 400px);
++    min-height: 0;
++    border: 0;
++    border-radius: 28px 28px 0 0;
++    background: var(--surface);
++    box-shadow: 0 -8px 30px #0007;
++    z-index: 620;
++    animation: sheet-up 0.3s var(--sheet-ease) both;
++    transition:
++      height 0.3s var(--sheet-ease),
++      transform 0.3s var(--sheet-ease);
++    will-change: transform, height;
++  }
++  .detail-panel[data-expanded='true'] {
++    height: calc(100dvh - var(--sat) - var(--nav-h) - 24px);
++  }
++  .detail-panel .panel-heading {
++    position: relative;
++    flex: none;
++    padding: 20px 8px 0 22px;
++    touch-action: none;
++  }
++  .detail-scroll {
++    padding: 0 22px calc(24px + var(--sab));
++  }
++  .place-title > svg {
++    display: none;
++  }
++  .place-title h2 {
++    font:
++      600 22px/1.25 Roboto,
++      system-ui,
++      sans-serif;
++    letter-spacing: 0;
++  }
++  .evidence-label {
++    margin: 6px 0 14px;
++    font-size: 13px;
++  }
++  .detail-scroll > .button {
++    width: 100%;
++    min-height: 48px;
++    border-radius: 24px;
++    justify-content: center;
++    margin-bottom: 8px;
++  }
++  .found-toggle {
++    order: -1;
++    background: #2c5a5a;
++    border-color: transparent;
++    font-weight: 600;
++  }
++  .found-toggle.selected {
++    background: var(--accent);
++    color: #06212a;
++  }
++
++  /* Dialogs become bottom sheets */
++  .atlas-dialog {
++    position: fixed;
++    inset: auto 0 0 0;
++    margin: 0;
++    width: 100vw;
++    max-width: 100vw;
++    max-height: calc(100dvh - var(--sat) - 20px);
++    border: 0;
++    border-radius: 28px 28px 0 0;
++    background: var(--surface);
++    box-shadow: 0 -8px 40px #0008;
++    animation: sheet-up 0.32s var(--sheet-ease) both;
++  }
++  .atlas-dialog[open] {
++    display: flex;
++    flex-direction: column;
++  }
++  .atlas-dialog::backdrop {
++    background: #020d12a6;
++    animation: scrim-in 0.25s ease-out both;
++  }
++  .atlas-dialog .panel-heading {
++    position: relative;
++    flex: none;
++    padding: 22px 8px 10px 22px;
++    border-bottom: 0;
++    touch-action: none;
++  }
++  .atlas-dialog .panel-heading h2 {
++    font:
++      600 20px/1.3 Roboto,
++      system-ui,
++      sans-serif;
++    letter-spacing: 0;
++  }
++  .dialog-body {
++    padding: 4px 20px calc(24px + var(--sab));
++    overscroll-behavior: contain;
++  }
++
++  /* ── Controls in the Material idiom ── */
++  .button,
++  .file-label {
++    min-height: 48px;
++    border-radius: 24px;
++    padding: 0 20px;
++    font-size: 15px;
++    font-weight: 500;
++    transition:
++      background-color 0.15s,
++      transform 0.1s;
++  }
++  .button:active:not(:disabled),
++  .file-label:active {
++    transform: scale(0.97);
++    background-color: var(--state);
++  }
++  .button.primary {
++    background: var(--accent);
++    border-color: var(--accent);
++    color: #06212a;
++    font-weight: 600;
++  }
++  .icon-button {
++    width: 48px;
++    height: 48px;
++    border-radius: 24px;
++    border-color: transparent;
++    background: none;
++  }
++  .icon-button:active {
++    background: var(--state);
++  }
++  .text-button {
++    min-height: 44px;
++    padding: 0 10px;
++    border-radius: 22px;
++    font-size: 14px;
++    font-weight: 500;
++  }
++  select,
++  input[type='text'],
++  input[type='number'],
++  input[type='search'],
++  input:not([type]),
++  textarea {
++    min-height: 52px;
++    padding: 0 14px;
++    border: 1px solid var(--border);
++    border-radius: 12px;
++    background: var(--surface-raised);
++    color: inherit;
++    font-size: 16px;
++  }
++  textarea {
++    padding: 12px 14px;
++  }
++  select {
++    appearance: none;
++    padding-right: 38px;
++    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%239fb5bd' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
++    background-repeat: no-repeat;
++    background-position: right 8px center;
++    text-overflow: ellipsis;
++  }
++  select:focus,
++  input:focus,
++  textarea:focus {
++    border-color: var(--accent);
++    outline: none;
++    box-shadow: 0 0 0 1px var(--accent);
++  }
++  /* Checkboxes that switch something on or off become switches. */
++  .check-label,
++  .setting-row,
++  .layer-row label {
++    gap: 14px;
++    min-height: 52px;
++    font-size: 15px;
++  }
++  .check-label input[type='checkbox'],
++  .setting-row input[type='checkbox'],
++  .layer-row input[type='checkbox'] {
++    appearance: none;
++    flex: none;
++    position: relative;
++    width: 52px;
++    height: 32px;
++    margin: 0;
++    border: 2px solid #7d949c;
++    border-radius: 16px;
++    background: var(--surface-high);
++    transition:
++      background-color 0.2s,
++      border-color 0.2s;
++  }
++  .check-label input[type='checkbox']::after,
++  .setting-row input[type='checkbox']::after,
++  .layer-row input[type='checkbox']::after {
++    content: '';
++    position: absolute;
++    top: 6px;
++    left: 6px;
++    width: 16px;
++    height: 16px;
++    border-radius: 50%;
++    background: #9fb5bd;
++    transition:
++      transform 0.2s var(--sheet-ease),
++      width 0.2s,
++      height 0.2s,
++      top 0.2s,
++      left 0.2s,
++      background-color 0.2s;
++  }
++  .check-label input[type='checkbox']:checked,
++  .setting-row input[type='checkbox']:checked,
++  .layer-row input[type='checkbox']:checked {
++    border-color: var(--accent);
++    background: var(--accent);
++  }
++  .check-label input[type='checkbox']:checked::after,
++  .setting-row input[type='checkbox']:checked::after,
++  .layer-row input[type='checkbox']:checked::after {
++    top: 2px;
++    left: 2px;
++    width: 24px;
++    height: 24px;
++    background: #06212a;
++    transform: translateX(20px);
++  }
++  .help-text,
++  .panel-intro {
++    font-size: 13px;
++    line-height: 1.55;
++  }
++  .import-row {
++    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
++  }
++  .load-more {
++    width: 100%;
++    min-height: 48px;
++    border-radius: 24px;
++  }
++}
++
++@media (max-width: 999px) and (prefers-reduced-motion: reduce) {
++  .sidebar,
++  .detail-panel,
++  .atlas-dialog,
++  .sheet-scrim {
++    animation: none;
++    transition: none;
++  }
++}
++html[data-reduced-motion='true'] .sidebar,
++html[data-reduced-motion='true'] .detail-panel,
++html[data-reduced-motion='true'] .atlas-dialog {
++  animation: none;
++  transition: none;
++}
+diff --git a/src/app/phone.tsx b/src/app/phone.tsx
+new file mode 100644
+index 0000000..55f1324
+--- /dev/null
++++ b/src/app/phone.tsx
+@@ -0,0 +1,312 @@
++/**
++ * Phone layout: the pieces that make the atlas behave like a native Android app on small
++ * screens – a search bar with quick filter chips over an edge-to-edge map, a bottom
++ * navigation bar, and bottom sheets that follow the finger.
++ *
++ * Desktop keeps the upstream sidebar layout; everything here is gated by `usePhone()`.
++ */
++import { useEffect, useMemo, useRef, useState } from 'react';
++import type { RefObject, TouchEvent as ReactTouchEvent } from 'react';
++import {
++  Bookmark,
++  Box,
++  Database,
++  FileUp,
++  Info,
++  Map as MapIcon,
++  Menu,
++  Search,
++  Settings,
++  SlidersHorizontal,
++  X,
++} from 'lucide-react';
++import { create } from 'zustand';
++import { allPoiTypes, poiType } from '../domain/poi';
++import { formatNumber, t } from '../i18n';
++import { useImportStore } from '../imports/store';
++import { useUiStore } from '../stores/atlas';
++import { haptic } from './android';
++
++const PHONE_QUERY = '(max-width: 999px)';
++
++export function isPhoneLayout(): boolean {
++  return typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches;
++}
++
++export function usePhone(): boolean {
++  const [phone, setPhone] = useState(isPhoneLayout);
++  useEffect(() => {
++    const media = matchMedia(PHONE_QUERY);
++    const update = () => setPhone(media.matches);
++    media.addEventListener('change', update);
++    return () => media.removeEventListener('change', update);
++  }, []);
++  return phone;
++}
++
++/** Which page the main sheet shows when it is opened from the "More" destination. */
++export const usePhoneStore = create<{
++  more: boolean;
++  setMore: (more: boolean) => void;
++  /** Explore sheet: the filter page or the result list. */
++  exploreView: 'filters' | 'results';
++  setExploreView: (view: 'filters' | 'results') => void;
++}>((set) => ({
++  more: false,
++  setMore: (more) => set({ more }),
++  exploreView: 'filters',
++  setExploreView: (exploreView) => set({ exploreView }),
++}));
++
++interface SheetDragOptions {
++  /** Released after a downward drag or flick. */
++  onDismiss: () => void;
++  /** Released after an upward drag (e.g. expand a peeking sheet). */
++  onExpand?: () => void;
++}
++
++/**
++ * Lets a sheet follow the finger from its grab zone. Spread the returned handlers on the
++ * zone (grabber + header); the sheet element itself is moved through `sheet`.
++ */
++export function useSheetDrag(sheet: RefObject<HTMLElement | null>, options: SheetDragOptions) {
++  const drag = useRef<{ y: number; time: number; last: number; lastTime: number } | null>(null);
++  const latest = useRef(options);
++  latest.current = options;
++  return useMemo(() => {
++    const release = (animate: boolean) => {
++      const element = sheet.current;
++      if (!element) return;
++      element.style.transition = animate ? '' : 'none';
++      element.style.transform = '';
++      if (!animate) requestAnimationFrame(() => (element.style.transition = ''));
++    };
++    return {
++      onTouchStart(event: ReactTouchEvent) {
++        const touch = event.touches[0];
++        if (!touch || event.touches.length > 1) return;
++        drag.current = { y: touch.clientY, time: event.timeStamp, last: touch.clientY, lastTime: event.timeStamp };
++      },
++      onTouchMove(event: ReactTouchEvent) {
++        const state = drag.current;
++        const touch = event.touches[0];
++        const element = sheet.current;
++        if (!state || !touch || !element) return;
++        const delta = touch.clientY - state.y;
++        state.last = touch.clientY;
++        state.lastTime = event.timeStamp;
++        element.style.transition = 'none';
++        // Upward movement is resisted: the sheet only hints that it can expand.
++        element.style.transform = `translateY(${delta > 0 ? delta : delta / 6}px)`;
++      },
++      onTouchEnd(event: ReactTouchEvent) {
++        const state = drag.current;
++        drag.current = null;
++        if (!state) return;
++        const delta = state.last - state.y;
++        const elapsed = Math.max(event.timeStamp - state.time, 1);
++        const velocity = delta / elapsed;
++        if (delta > 110 || (delta > 28 && velocity > 0.55)) {
++          haptic('tick');
++          release(true);
++          latest.current.onDismiss();
++        } else if (latest.current.onExpand && (delta < -44 || velocity < -0.5)) {
++          haptic('tick');
++          release(true);
++          latest.current.onExpand();
++        } else release(true);
++      },
++      onTouchCancel() {
++        drag.current = null;
++        release(true);
++      },
++    };
++  }, [sheet]);
++}
++
++/** Filter types offered as one-tap chips on the map, in this order, when they have entries. */
++const QUICK_TYPES = [
++  'weapon',
++  'vehicle',
++  'card',
++  'package',
++  'stunt',
++  'easter-egg',
++  'flamingo',
++  'safe',
++  'loot',
++  'event',
++  'animal',
++  'bank',
++  'ammunation',
++  'modshop',
++  'gas',
++  'clothing',
++];
++
++function openExplore(focusSearch: boolean) {
++  usePhoneStore.getState().setMore(false);
++  usePhoneStore.getState().setExploreView(focusSearch ? 'results' : 'filters');
++  useUiStore.getState().setTab('explore');
++  useUiStore.getState().setSidebar(true);
++  if (focusSearch)
++    // After the sheet has started sliding in; focusing earlier would scroll the page.
++    window.setTimeout(() => document.getElementById('atlas-search')?.focus({ preventScroll: true }), 220);
++}
++
++/** Search bar and quick filter chips floating over the map. */
++export function PhoneTopBar({ resultCount }: { resultCount: number }) {
++  const query = useUiStore((s) => s.filters.query);
++  const types = useUiStore((s) => s.filters.types ?? []);
++  const hideFound = useUiStore((s) => s.filters.hideFound ?? false);
++  const favoritesOnly = useUiStore((s) => s.filters.favoritesOnly);
++  const sourceId = useUiStore((s) => s.filters.sourceId ?? null);
++  useImportStore((s) => s.categories);
++  const filtering = Boolean(query) || types.length > 0 || hideFound || favoritesOnly || Boolean(sourceId);
++  const chips = useMemo(() => {
++    const active = types.map((id) => poiType(id)).filter((type) => type !== undefined);
++    const known = new Set(allPoiTypes().map((type) => type.id));
++    const quick = QUICK_TYPES.filter((id) => known.has(id) && !types.includes(id))
++      .map((id) => poiType(id))
++      .filter((type) => type !== undefined);
++    return { active, quick };
++  }, [types]);
++  const toggle = (id: string) => {
++    haptic('tick');
++    useUiStore.getState().setFilters({
++      types: types.includes(id) ? types.filter((type) => type !== id) : [...types, id],
++      sub: null,
++    });
++  };
++  return (
++    <div className="phone-top">
++      <div className="phone-search" role="search">
++        <button className="phone-search-main" onClick={() => openExplore(true)}>
++          <Search size={20} aria-hidden="true" />
++          <span className={query ? '' : 'is-placeholder'}>{query || t('Search places, weapons, vehicles …')}</span>
++          {filtering ? <small>{formatNumber(resultCount)}</small> : null}
++        </button>
++        {filtering ? (
++          <button
++            className="phone-search-clear"
++            aria-label={t('Reset filters')}
++            onClick={() => {
++              haptic('tap');
++              useUiStore.getState().resetFilters();
++            }}
++          >
++            <X size={20} />
++          </button>
++        ) : null}
++      </div>
++      <div className="phone-chips" aria-label={t('Quick filters')}>
++        <button className="phone-chip is-tool" onClick={() => openExplore(false)}>
++          <SlidersHorizontal size={16} aria-hidden="true" />
++          {t('Filters')}
++          {types.length ? <small>{types.length}</small> : null}
++        </button>
++        {chips.active.map((type) => (
++          <button key={type.id} className="phone-chip is-active" aria-pressed="true" onClick={() => toggle(type.id)}>
++            <span aria-hidden="true">{type.icon}</span>
++            {t(type.name)}
++            <X size={14} aria-hidden="true" />
++          </button>
++        ))}
++        {chips.quick.map((type) => (
++          <button key={type.id} className="phone-chip" aria-pressed="false" onClick={() => toggle(type.id)}>
++            <span aria-hidden="true">{type.icon}</span>
++            {t(type.name)}
++          </button>
++        ))}
++      </div>
++    </div>
++  );
++}
++
++/** Material-style bottom navigation: Map · Explore · Saved · More. */
++export function PhoneNav() {
++  const open = useUiStore((s) => s.sidebarOpen);
++  const tab = useUiStore((s) => s.tab);
++  const more = usePhoneStore((s) => s.more);
++  const current = !open ? 'map' : more ? 'more' : tab === 'saved' ? 'saved' : 'explore';
++  const go = (target: 'map' | 'explore' | 'saved' | 'more') => {
++    haptic('tap');
++    const ui = useUiStore.getState();
++    if (target === 'map' || (open && target === current)) {
++      ui.setSidebar(false);
++      return;
++    }
++    usePhoneStore.getState().setMore(target === 'more');
++    if (target === 'explore' || target === 'saved') ui.setTab(target);
++    ui.setSidebar(true);
++  };
++  const items = [
++    { id: 'map', label: t('Map'), icon: MapIcon },
++    { id: 'explore', label: t('Explore'), icon: Search },
++    { id: 'saved', label: t('Saved'), icon: Bookmark },
++    { id: 'more', label: t('More'), icon: Menu },
++  ] as const;
++  return (
++    <nav className="phone-nav" aria-label={t('Atlas tools')}>
++      {items.map((item) => (
++        <button
++          key={item.id}
++          className={current === item.id ? 'is-active' : ''}
++          aria-current={current === item.id ? 'page' : undefined}
++          onClick={() => go(item.id)}
++        >
++          <span className="phone-nav-icon">
++            <item.icon size={22} aria-hidden="true" />
++          </span>
++          {item.label}
++        </button>
++      ))}
++    </nav>
++  );
++}
++
++/** The "More" page of the main sheet: everything that used to sit in the top bar and footer. */
++export function MoreActions({ onNavigate }: { onNavigate: (target: '3d' | 'about') => void }) {
++  const rows = [
++    {
++      label: t('Import & export markers'),
++      hint: t('JSON, GeoJSON, CSV · own categories'),
++      icon: FileUp,
++      run: () => useImportStore.getState().openDialog(),
++    },
++    {
++      label: t('Settings'),
++      hint: t('Map, updates, data sources & licences'),
++      icon: Settings,
++      run: () => useUiStore.getState().setDialog('settings'),
++    },
++    {
++      label: t('Backup'),
++      hint: t('Favorites, notes and own markers'),
++      icon: Database,
++      run: () => useUiStore.getState().setDialog('backup'),
++    },
++    { label: t('3D explorer'), hint: t('Walk the reconstructed map'), icon: Box, run: () => onNavigate('3d') },
++    { label: t('About this atlas'), hint: t('Sources, method, licences'), icon: Info, run: () => onNavigate('about') },
++  ];
++  return (
++    <div className="more-actions">
++      {rows.map((row) => (
++        <button
++          key={row.label}
++          className="more-row"
++          onClick={() => {
++            haptic('tap');
++            row.run();
++          }}
++        >
++          <row.icon size={22} aria-hidden="true" />
++          <span>
++            <strong>{row.label}</strong>
++            <small>{row.hint}</small>
++          </span>
++        </button>
++      ))}
++    </div>
++  );
++}
 diff --git a/src/data/catalogue.ts b/src/data/catalogue.ts
 index 11d7b47..2258d2e 100644
 --- a/src/data/catalogue.ts
@@ -1226,7 +2602,7 @@ index 11d7b47..2258d2e 100644
  }
 diff --git a/src/data/open-data.ts b/src/data/open-data.ts
 new file mode 100644
-index 0000000..ae39483
+index 0000000..6b184c7
 --- /dev/null
 +++ b/src/data/open-data.ts
 @@ -0,0 +1,112 @@
@@ -1240,7 +2616,7 @@ index 0000000..ae39483
 +import { create } from 'zustand';
 +import type { Place } from '../domain/types';
 +import { isKnownPoiId, POI_TYPES } from '../domain/poi';
-+import { getLanguage } from '../i18n';
++import { getLanguage, t } from '../i18n';
 +
 +export interface OpenDataSource {
 +  id: string;
@@ -1307,7 +2683,7 @@ index 0000000..ae39483
 +      tags: [...(sub ? [sub] : []), ...from.map((source) => source.name)],
 +      region: '',
 +      source: {
-+        title: from.map((source) => `${source.name} · ${source.license}`).join(' + '),
++        title: from.map((source) => `${source.name} · ${t(source.license)}`).join(' + '),
 +        url: from[0]?.url ?? '',
 +        license: from[0]?.license,
 +      },
@@ -1376,7 +2752,7 @@ index ee96d6b..437c07d 100644
      updatedAt: timestamp(
        item.updatedAt === undefined && legacyTime ? createdAt : item.updatedAt,
 diff --git a/src/domain/filter.ts b/src/domain/filter.ts
-index 5310c91..4d1b257 100644
+index 5310c91..bfe6f80 100644
 --- a/src/domain/filter.ts
 +++ b/src/domain/filter.ts
 @@ -1,4 +1,5 @@
@@ -1385,7 +2761,34 @@ index 5310c91..4d1b257 100644
  
  export function normalizeSearch(text: string): string {
    return text
-@@ -28,6 +29,24 @@ export function filterPlaces(
+@@ -8,6 +9,19 @@ export function normalizeSearch(text: string): string {
+     .trim();
+ }
+ 
++// Normalising ~29,000 places on every keystroke made typing stutter; each place is done once.
++const searchCache = new WeakMap<Place, string>();
++function searchText(place: Place): string {
++  let text = searchCache.get(place);
++  if (text === undefined) {
++    text = normalizeSearch(
++      [place.title, place.category, place.region, place.description, ...place.tags].join(' '),
++    );
++    searchCache.set(place, text);
++  }
++  return text;
++}
++
+ /** All filters intersect. Unpositioned entries remain searchable. */
+ export function filterPlaces(
+   places: Place[],
+@@ -22,23 +36,50 @@ export function filterPlaces(
+     : null;
+   const noteIndex = new Map(notes.map((n) => [n.placeId, n.text]));
+   const terms = normalizeSearch(filters.query).split(/\s+/).filter(Boolean);
+-  return places.filter((place) => {
++  const matches = places.filter((place) => {
+     if (filters.category !== 'all' && filters.category !== place.category) return false;
+     if (filters.favoritesOnly && !favorites.has(place.id)) return false;
      if (filters.personalOnly && place.evidence !== 'personal') return false;
      if (filters.evidence !== 'all' && filters.evidence !== place.evidence) return false;
      if (members && !members.has(place.id)) return false;
@@ -1408,11 +2811,43 @@ index 5310c91..4d1b257 100644
 +    )
 +      return false;
      if (!terms.length) return true;
-     const haystack = normalizeSearch(
-       [
+-    const haystack = normalizeSearch(
+-      [
+-        place.title,
+-        place.category,
+-        place.region,
+-        place.description,
+-        ...place.tags,
+-        noteIndex.get(place.id) ?? '',
+-      ].join(' '),
+-    );
++    const haystack = searchText(place);
++    const note = noteIndex.get(place.id);
++    if (note) {
++      const noteText = normalizeSearch(note);
++      return terms.every((term) => haystack.includes(term) || noteText.includes(term));
++    }
+     return terms.every((term) => haystack.includes(term));
+   });
+-}
++  if (!terms.length) return matches;
++  // Name hits first: "flamingo" should list the flamingos, not every address on Flamingo Ave.
++  const rank = (place: Place) => {
++    const title = normalizeSearch(place.title);
++    // Markers of a filter type before plain catalogue addresses of the same quality.
++    const typed = place.poi?.length ? 0 : 0.5;
++    if (terms.every((term) => title.startsWith(term))) return typed;
++    if (terms.every((term) => title.includes(` ${term}`) || title.startsWith(term))) return 1 + typed;
++    return (terms.every((term) => title.includes(term)) ? 2 : 3) + typed;
++  };
++  const ranked = matches.map((place, index) => ({ place, index, rank: rank(place) }));
++  ranked.sort((a, b) => a.rank - b.rank || a.index - b.index);
++  return ranked.map((entry) => entry.place);
++}
+\ No newline at end of file
 diff --git a/src/domain/poi.ts b/src/domain/poi.ts
 new file mode 100644
-index 0000000..6331241
+index 0000000..54b2117
 --- /dev/null
 +++ b/src/domain/poi.ts
 @@ -0,0 +1,311 @@
@@ -1493,7 +2928,7 @@ index 0000000..6331241
 +  c('treasure', 'Treasures & doubloons', 'collect', '🪙'),
 +  c('watch', 'Luxury watches', 'collect', '⌚'),
 +  c('waink', 'WAiNK scans', 'collect', '📸', [100, 100]),
-+  c('magazine', 'Magazines, books & comics', 'collect', '📚', [30, 30]),
++  c('magazine', 'Magazines, books & comics', 'collect', '📚'),
 +  c('streetart', 'Street art & murals', 'collect', '🎨'),
 +  c('underwater', 'Underwater discoveries', 'collect', '🤿', [33, 33]),
 +  c('bottle', 'Messages in bottles', 'collect', '✉️'),
@@ -2489,10 +3924,10 @@ index 92ba956..a623622 100644
          </section>
        )}
 diff --git a/src/features/library/PlaceDetails.tsx b/src/features/library/PlaceDetails.tsx
-index 5e87694..2ef4177 100644
+index 5e87694..19efeb3 100644
 --- a/src/features/library/PlaceDetails.tsx
 +++ b/src/features/library/PlaceDetails.tsx
-@@ -27,20 +27,27 @@ import {
+@@ -27,20 +27,29 @@ import {
  } from "./note-draft";
  import { getResearchForPlace } from "../street-leonida/leonida-research";
  import RegionalResearch from "./RegionalResearch";
@@ -2501,6 +3936,8 @@ index 5e87694..2ef4177 100644
 +import { canShareNatively, shareNatively } from "../../app/android";
 +import { poiType } from "../../domain/poi";
 +import { setFound, useImportStore } from "../../imports/store";
++import { haptic } from "../../app/android";
++import { useSheetDrag } from "../../app/phone";
  
  function SafeCodes({ safe }: { safe: SafeInfo }) {
    // Mounted with key={place.id}, so the reveal resets whenever another place is selected.
@@ -2528,7 +3965,7 @@ index 5e87694..2ef4177 100644
        </p>
        <button
          className="button"
-@@ -48,7 +55,7 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
+@@ -48,7 +57,7 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
          onClick={() => setShown((v) => !v)}
        >
          {shown ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -2537,7 +3974,7 @@ index 5e87694..2ef4177 100644
        </button>
        {shown && (
          <>
-@@ -56,9 +63,9 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
+@@ -56,9 +65,9 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
              <code>{safe.code}</code>
            </p>
            {safe.altCodes.length > 0 && (
@@ -2549,7 +3986,7 @@ index 5e87694..2ef4177 100644
          </>
        )}
      </section>
-@@ -139,6 +146,19 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -139,6 +148,19 @@ export default function PlaceDetails({ place }: { place: Place }) {
      );
    }
    async function share() {
@@ -2569,13 +4006,28 @@ index 5e87694..2ef4177 100644
      const url = new URL(window.location.href);
      url.search = "";
      url.hash = "";
-@@ -151,14 +171,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -150,15 +172,28 @@ export default function PlaceDetails({ place }: { place: Place }) {
+       setCopied(false);
      }
    }
++  // Phone: the panel is a bottom sheet – drag up for everything, down to collapse or close.
++  const sheet = useRef<HTMLElement>(null);
++  const [expanded, setExpanded] = useState(false);
++  const drag = useSheetDrag(sheet, {
++    onDismiss: () => (expanded ? setExpanded(false) : useMapStore.getState().select(null)),
++    onExpand: () => setExpanded(true),
++  });
    return (
 -    <aside className="detail-panel" aria-label="Place details">
-+    <aside className="detail-panel" aria-label={t("Place details")}>
-       <header className="panel-heading">
+-      <header className="panel-heading">
++    <aside
++      ref={sheet}
++      className="detail-panel"
++      data-expanded={expanded}
++      aria-label={t("Place details")}
++    >
++      <header className="panel-heading" {...drag}>
++        <span className="sheet-grabber" aria-hidden="true" />
          <span className="eyebrow">
 -          {isPersonal ? "PERSONAL PLACE" : "PLACE DETAILS"}
 +          {isPersonal ? t("PERSONAL PLACE") : t("PLACE DETAILS")}
@@ -2587,7 +4039,7 @@ index 5e87694..2ef4177 100644
            onClick={() => useMapStore.getState().select(null)}
          >
            <X size={20} />
-@@ -171,12 +191,18 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -171,12 +206,18 @@ export default function PlaceDetails({ place }: { place: Place }) {
          </div>
          <p className="evidence-label">
            {isPersonal
@@ -2611,7 +4063,7 @@ index 5e87694..2ef4177 100644
          </p>
          <button
            disabled={!ready}
-@@ -186,35 +212,73 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -186,35 +227,73 @@ export default function PlaceDetails({ place }: { place: Place }) {
            }
          >
            <Star size={18} fill={favorite ? "currentColor" : "none"} />
@@ -2693,7 +4145,7 @@ index 5e87694..2ef4177 100644
          {place.source.url && (
            <a
              className="source-link"
-@@ -228,14 +292,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -228,14 +307,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
          )}
          {research && <RegionalResearch region={research.region.slug} />}
          <section className="detail-section">
@@ -2710,7 +4162,7 @@ index 5e87694..2ef4177 100644
              onChange={(e) => {
                const text = e.currentTarget.value;
                setDraft((current) => ({ ...current, text, dirty: true }));
-@@ -246,28 +310,27 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -246,28 +325,27 @@ export default function PlaceDetails({ place }: { place: Place }) {
              }}
            />
            <div className="row-between">
@@ -2744,7 +4196,7 @@ index 5e87694..2ef4177 100644
                <button
                  className="text-button"
                  onClick={() => {
-@@ -280,13 +343,13 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -280,13 +358,13 @@ export default function PlaceDetails({ place }: { place: Place }) {
                    setNoteSaved(false);
                  }}
                >
@@ -2760,7 +4212,7 @@ index 5e87694..2ef4177 100644
            <select
              id="place-collection"
              disabled={!ready || collections.length === 0}
-@@ -295,8 +358,8 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -295,8 +373,8 @@ export default function PlaceDetails({ place }: { place: Place }) {
            >
              <option value="">
                {collections.length
@@ -2771,7 +4223,7 @@ index 5e87694..2ef4177 100644
              </option>
              {collections.map((c) => (
                <option key={c.id} value={c.id}>
-@@ -312,7 +375,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -312,7 +390,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
                  {c.name}
                  <button
                    className="icon-button"
@@ -2780,7 +4232,7 @@ index 5e87694..2ef4177 100644
                    onClick={() =>
                      void saveLocal(() =>
                        atlasRepository.removeCollectionPlace(c.id, place.id),
-@@ -332,7 +395,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -332,7 +410,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
                onClick={() => useUiStore.getState().setEditorOpen(true)}
              >
                <Pencil size={16} />
@@ -2789,7 +4241,7 @@ index 5e87694..2ef4177 100644
              </button>
              <button
                className="button"
-@@ -343,15 +406,75 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -343,15 +421,76 @@ export default function PlaceDetails({ place }: { place: Place }) {
                }}
              >
                <Move size={16} />
@@ -2857,6 +4309,7 @@ index 5e87694..2ef4177 100644
 +    <button
 +      className={`button found-toggle ${found ? "selected" : ""}`}
 +      onClick={() => {
++        haptic(found ? "tap" : "confirm");
 +        // Un-ticking also clears ticks stored under an older key of the same marker.
 +        if (found) for (const alias of aliasIds ?? []) void setFound(alias, false);
 +        void setFound(placeId, !found);
@@ -2968,7 +4421,7 @@ index fb5999d..0b81f1a 100644
              const source = RESEARCH_SOURCES[id]!;
              return (
 diff --git a/src/features/library/SavedPlaces.tsx b/src/features/library/SavedPlaces.tsx
-index 717a929..8bc79e9 100644
+index 717a929..dd8dc5b 100644
 --- a/src/features/library/SavedPlaces.tsx
 +++ b/src/features/library/SavedPlaces.tsx
 @@ -3,6 +3,11 @@ import { Bookmark, Check, Pencil, Plus, Star, Trash2 } from 'lucide-react';
@@ -2983,7 +4436,7 @@ index 717a929..8bc79e9 100644
  
  export function SavedPlaces() {
    const collections = useUserStore((s) => s.collections);
-@@ -46,20 +51,68 @@ export function SavedPlaces() {
+@@ -46,20 +51,70 @@ export function SavedPlaces() {
        setEditing(null);
      }
    }
@@ -3028,7 +4481,9 @@ index 717a929..8bc79e9 100644
 +              <span className="progress-name">{t(type.name)}</span>
 +              <span className="progress-count">
 +                {found}/{formatNumber(total)}
-+                {type.goal ? <small> · 100 %: {type.goal.required}</small> : null}
++                {type.goal && type.goal.total !== total ? (
++                  <small> · {t('Game goal: {total}', { total: type.goal.total })}</small>
++                ) : null}
 +              </span>
 +              <span className="progress-bar" aria-hidden="true">
 +                <span style={{ width: `${Math.round((found / total) * 100)}%` }} />
@@ -3055,7 +4510,7 @@ index 717a929..8bc79e9 100644
        </div>
        <form
          className="collection-form"
-@@ -69,19 +122,19 @@ export function SavedPlaces() {
+@@ -69,19 +124,19 @@ export function SavedPlaces() {
          }}
        >
          <label className="sr-only" htmlFor="collection-name">
@@ -3078,7 +4533,7 @@ index 717a929..8bc79e9 100644
            disabled={!name.trim() || !ready}
          >
            {editing ? <Check size={18} /> : <Plus size={18} />}
-@@ -95,13 +148,12 @@ export function SavedPlaces() {
+@@ -95,13 +150,12 @@ export function SavedPlaces() {
              setName('');
            }}
          >
@@ -3094,7 +4549,7 @@ index 717a929..8bc79e9 100644
          </p>
        )}
        {collections.map((c) => (
-@@ -110,12 +162,12 @@ export function SavedPlaces() {
+@@ -110,12 +164,12 @@ export function SavedPlaces() {
              <Bookmark size={17} />
              <span>
                {c.name}
@@ -3109,7 +4564,7 @@ index 717a929..8bc79e9 100644
              onClick={() => {
                setEditing(c);
                setName(c.name);
-@@ -125,14 +177,14 @@ export function SavedPlaces() {
+@@ -125,14 +179,14 @@ export function SavedPlaces() {
            </button>
            <button
              className="icon-button danger"
@@ -3126,7 +4581,7 @@ index 717a929..8bc79e9 100644
                <button
                  className="text-button danger"
                  onClick={async () => {
-@@ -143,10 +195,10 @@ export function SavedPlaces() {
+@@ -143,10 +197,10 @@ export function SavedPlaces() {
                    }
                  }}
                >
@@ -3140,7 +4595,7 @@ index 717a929..8bc79e9 100644
              </div>
            )}
 diff --git a/src/features/library/SettingsDialog.tsx b/src/features/library/SettingsDialog.tsx
-index e5dc52f..37925ee 100644
+index e5dc52f..9bcfd5c 100644
 --- a/src/features/library/SettingsDialog.tsx
 +++ b/src/features/library/SettingsDialog.tsx
 @@ -2,30 +2,54 @@ import { useState } from 'react';
@@ -3251,7 +4706,7 @@ index e5dc52f..37925ee 100644
 +              <a href={source.url} target="_blank" rel="noreferrer">
 +                {source.name}
 +              </a>{' '}
-+              · {source.license} · {t('{count} markers', { count: formatNumber(source.markers) })}
++              · {t(source.license)} · {t('{count} markers', { count: formatNumber(source.markers) })}
 +              <small>{source.attribution}</small>
 +            </li>
 +          ))}
@@ -3325,7 +4780,7 @@ index e5dc52f..37925ee 100644
        </section>
      </Modal>
 diff --git a/src/features/map/MapView.tsx b/src/features/map/MapView.tsx
-index 1022c8b..2a48ee2 100644
+index 1022c8b..8ce09ff 100644
 --- a/src/features/map/MapView.tsx
 +++ b/src/features/map/MapView.tsx
 @@ -15,6 +15,9 @@ import {
@@ -3395,7 +4850,20 @@ index 1022c8b..2a48ee2 100644
      iconSize: [size, size],
      iconAnchor: [size / 2, size / 2],
    });
-@@ -104,6 +125,8 @@ export default function MapView(props: MapViewProps) {
+@@ -70,6 +91,12 @@ function markerIcon(
+ export default function MapView(props: MapViewProps) {
+   const hostRef = useRef<HTMLDivElement>(null);
+   const callbacks = useRef(props);
++  const markerPool = useRef<{
++    map: L.Map;
++    layers: unknown;
++    group: L.LayerGroup;
++    live: Map<string, L.Marker>;
++  } | null>(null);
+   const [map, setMap] = useState<L.Map | null>(null);
+   const [attempt, setAttempt] = useState(0);
+   const [mapError, setMapError] = useState<string | null>(null);
+@@ -104,6 +131,8 @@ export default function MapView(props: MapViewProps) {
          scrollWheelZoom: true,
          touchZoom: true,
          doubleClickZoom: true,
@@ -3404,7 +4872,7 @@ index 1022c8b..2a48ee2 100644
          // Camera padding allows wide screens to center the occupied source extent. Data stays within BASEMAP_BOUNDS.
          maxBounds: L.latLngBounds(leafletBounds(BASEMAP_BOUNDS) as L.LatLngBoundsLiteral).pad(0.75),
          maxBoundsViscosity: 0.8,
-@@ -114,20 +137,33 @@ export default function MapView(props: MapViewProps) {
+@@ -114,20 +143,33 @@ export default function MapView(props: MapViewProps) {
        const activeMap = instance;
        activeMap.fitBounds(leafletBounds(INITIAL_BOUNDS), { padding: [24, 24], animate: false });
        const base = import.meta.env.BASE_URL ?? '/';
@@ -3452,7 +4920,7 @@ index 1022c8b..2a48ee2 100644
        overlay.on('load', () => setMapError(null));
        const reportViewport = () => {
          setZoom(activeMap.getZoom());
-@@ -138,14 +174,17 @@ export default function MapView(props: MapViewProps) {
+@@ -138,14 +180,17 @@ export default function MapView(props: MapViewProps) {
        };
        activeMap.on('moveend zoomend', reportViewport);
        activeMap.on('click', (event: L.LeafletMouseEvent) => {
@@ -3473,7 +4941,7 @@ index 1022c8b..2a48ee2 100644
          callbacks.current.onPlacePosition(position);
        });
        const resize = () => {
-@@ -176,8 +215,8 @@ export default function MapView(props: MapViewProps) {
+@@ -176,20 +221,152 @@ export default function MapView(props: MapViewProps) {
        setMap(null);
        setMapError(
          error instanceof Error
@@ -3484,13 +4952,25 @@ index 1022c8b..2a48ee2 100644
        );
      }
    }, [attempt]);
-@@ -186,9 +225,130 @@ export default function MapView(props: MapViewProps) {
+ 
+   useEffect(() => {
      if (!map) return;
-     const markerGroup = L.layerGroup().addTo(map);
+-    const markerGroup = L.layerGroup().addTo(map);
      const layersById = new Map(props.layers.map((layer) => [layer.id, layer]));
-+    // Markers are kept between renders and only created/removed when their visual state changes.
-+    // Rebuilding hundreds of DOM markers on every pan was the main source of jank on phones.
-+    const live = new Map<string, L.Marker>();
++    // Markers are kept between renders AND between effect runs: selecting a place or ticking
++    // "found" only swaps the markers whose key changed instead of rebuilding the whole layer.
++    let pool = markerPool.current;
++    if (!pool || pool.map !== map || pool.layers !== props.layers) {
++      if (pool) {
++        for (const marker of pool.live.values()) marker.off();
++        pool.group.clearLayers();
++        pool.group.remove();
++      }
++      pool = { map, layers: props.layers, group: L.layerGroup().addTo(map), live: new Map() };
++      markerPool.current = pool;
++    }
++    const markerGroup = pool.group;
++    const live = pool.live;
 +    const labelBudget = COARSE_POINTER ? 40 : 65;
      let frame = 0;
 +    const createMarker = (
@@ -3613,10 +5093,13 @@ index 1022c8b..2a48ee2 100644
 +    };
      const renderMarkers = () => {
 -      markerGroup.clearLayers();
-       const bounds = map.getBounds();
+-      const bounds = map.getBounds();
++      // Padded, so markers already exist when they slide into view during a pan.
++      const bounds = map.getBounds().pad(0.25);
        const currentZoom = map.getZoom();
        const visible = querySpatialIndex(index, {
-@@ -208,6 +368,7 @@ export default function MapView(props: MapViewProps) {
+         west: bounds.getWest(),
+@@ -208,6 +385,7 @@ export default function MapView(props: MapViewProps) {
          zoom: currentZoom,
          enabled: props.preferences.clusterMarkers,
          selectedId: props.selectedId,
@@ -3624,7 +5107,7 @@ index 1022c8b..2a48ee2 100644
        });
        setCounts((previous) => {
          const next = {
-@@ -222,119 +383,38 @@ export default function MapView(props: MapViewProps) {
+@@ -222,132 +400,61 @@ export default function MapView(props: MapViewProps) {
            ? previous
            : next;
        });
@@ -3754,6 +5237,8 @@ index 1022c8b..2a48ee2 100644
 +          draggable ? 'd' : '',
 +          label ? 'l' : '',
 +          !isCluster && place.found ? 'f' : '',
++          isCluster ? '' : place.title,
++          isCluster ? '' : (place.poi?.[0] ?? ''),
 +          Math.round(group.position.x),
 +          Math.round(group.position.y),
 +        ].join('|');
@@ -3768,16 +5253,30 @@ index 1022c8b..2a48ee2 100644
        }
      };
      const scheduleRender = () => {
-@@ -346,6 +426,8 @@ export default function MapView(props: MapViewProps) {
+       cancelAnimationFrame(frame);
+       frame = requestAnimationFrame(renderMarkers);
+     };
++    // While the finger is down, refresh at most every 140 ms so new markers appear mid-pan.
++    let lastMove = 0;
++    const duringMove = () => {
++      const now = performance.now();
++      if (now - lastMove < 140) return;
++      lastMove = now;
++      scheduleRender();
++    };
+     renderMarkers();
+     map.on('moveend zoomend resize', scheduleRender);
++    map.on('move', duringMove);
      return () => {
        cancelAnimationFrame(frame);
        map.off('moveend zoomend resize', scheduleRender);
-+      for (const marker of live.values()) marker.off();
-+      live.clear();
-       markerGroup.clearLayers();
-       markerGroup.remove();
+-      markerGroup.clearLayers();
+-      markerGroup.remove();
++      map.off('move', duringMove);
      };
-@@ -424,38 +506,37 @@ export default function MapView(props: MapViewProps) {
+   }, [
+     map,
+@@ -424,38 +531,37 @@ export default function MapView(props: MapViewProps) {
          : map.getCenter();
      const position = fromMapCoordinate(center);
      if (!isValidPosition(position)) {
@@ -3823,7 +5322,7 @@ index 1022c8b..2a48ee2 100644
            </span>
          </div>
        ) : null}
-@@ -464,11 +545,11 @@ export default function MapView(props: MapViewProps) {
+@@ -464,11 +570,11 @@ export default function MapView(props: MapViewProps) {
            +
          </div>
        ) : null}
@@ -3838,7 +5337,7 @@ index 1022c8b..2a48ee2 100644
            disabled={!map || zoom >= MAX_ZOOM}
            onClick={() => map?.zoomIn(0.5, { animate: !props.preferences.reducedMotion })}
          >
-@@ -476,8 +557,8 @@ export default function MapView(props: MapViewProps) {
+@@ -476,8 +582,8 @@ export default function MapView(props: MapViewProps) {
          </button>
          <button
            type="button"
@@ -3849,7 +5348,7 @@ index 1022c8b..2a48ee2 100644
            disabled={!map || zoom <= MIN_ZOOM}
            onClick={() => map?.zoomOut(0.5, { animate: !props.preferences.reducedMotion })}
          >
-@@ -485,8 +566,8 @@ export default function MapView(props: MapViewProps) {
+@@ -485,8 +591,8 @@ export default function MapView(props: MapViewProps) {
          </button>
          <button
            type="button"
@@ -3860,7 +5359,7 @@ index 1022c8b..2a48ee2 100644
            disabled={!map}
            onClick={() =>
              map?.fitBounds(leafletBounds(INITIAL_BOUNDS), {
-@@ -499,8 +580,8 @@ export default function MapView(props: MapViewProps) {
+@@ -499,8 +605,8 @@ export default function MapView(props: MapViewProps) {
          </button>
        </div>
        <div className="atlas-map-caption">
@@ -3871,7 +5370,7 @@ index 1022c8b..2a48ee2 100644
        </div>
        <div className="atlas-map-attribution">
          <a href="https://map.gtadb.org" target="_blank" rel="noreferrer">
-@@ -510,13 +591,17 @@ export default function MapView(props: MapViewProps) {
+@@ -510,13 +616,17 @@ export default function MapView(props: MapViewProps) {
          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
            CC BY 4.0
          </a>
@@ -3967,10 +5466,10 @@ index 9222c21..0505aa2 100644
 +}
 diff --git a/src/i18n-de.ts b/src/i18n-de.ts
 new file mode 100644
-index 0000000..536cec9
+index 0000000..ad905e6
 --- /dev/null
 +++ b/src/i18n-de.ts
-@@ -0,0 +1,599 @@
+@@ -0,0 +1,614 @@
 +/** German UI strings. Keys are the original English strings; `{name}` placeholders are kept. */
 +export const DE: Record<string, string> = {
 +  // App shell
@@ -4564,11 +6063,26 @@ index 0000000..536cec9
 +  "The import failed. Nothing was changed.": "Der Import ist fehlgeschlagen. Nichts wurde geändert.",
 +  "{count} markers exported.": "{count} Marker exportiert.",
 +  "The file is empty.": "Die Datei ist leer.",
-+  "This looks like a web page without embedded JSON data.": "Das sieht nach einer Webseite ohne eingebettete JSON-Daten aus.",
++  "Web pages are not imported. Choose a JSON, GeoJSON or CSV data file.": "Webseiten werden nicht importiert. Wähle eine JSON-, GeoJSON- oder CSV-Datendatei.",
 +  "The file is not valid JSON.": "Die Datei ist kein gültiges JSON.",
 +  "No list of records was found in this file.": "In dieser Datei wurde keine Liste von Datensätzen gefunden.",
 +  "The file is neither JSON nor a table with a header row.": "Die Datei ist weder JSON noch eine Tabelle mit Kopfzeile.",
 +  "These coordinates do not match the map well (typical error {rms} m): the source uses a schematic layout. Markers will be misplaced.": "Diese Koordinaten passen nicht sauber zur Karte (typischer Fehler {rms} m): Die Quelle nutzt eine schematische Darstellung. Marker landen an falschen Stellen.",
++  "Search places, weapons, vehicles …": "Orte, Waffen, Fahrzeuge suchen …",
++  "Quick filters": "Schnellfilter",
++  "Filters": "Filter",
++  "Map": "Karte",
++  "More": "Mehr",
++  "JSON, GeoJSON, CSV · own categories": "JSON, GeoJSON, CSV · eigene Kategorien",
++  "Map, updates, data sources & licences": "Karte, Updates, Datenquellen & Lizenzen",
++  "Favorites, notes and own markers": "Favoriten, Notizen und eigene Marker",
++  "Walk the reconstructed map": "Die rekonstruierte Karte begehen",
++  "Sources, method, licences": "Quellen, Methode, Lizenzen",
++  "Reset": "Zurücksetzen",
++  "Show {count} on the map": "{count} auf der Karte zeigen",
++  "Data reuse permitted by the site terms": "Weiterverwendung laut Nutzungsbedingungen der Seite erlaubt",
++  "CC BY 4.0 (own rows)": "CC BY 4.0 (eigene Datensätze)",
++  "Game goal: {total}": "Spielziel: {total}",
 +};
 diff --git a/src/i18n.ts b/src/i18n.ts
 new file mode 100644
@@ -4630,10 +6144,10 @@ index 0000000..b060748
 +}
 diff --git a/src/imports/ImportDialog.tsx b/src/imports/ImportDialog.tsx
 new file mode 100644
-index 0000000..37b1b54
+index 0000000..6c7515a
 --- /dev/null
 +++ b/src/imports/ImportDialog.tsx
-@@ -0,0 +1,765 @@
+@@ -0,0 +1,771 @@
 +import { useEffect, useMemo, useRef, useState } from 'react';
 +import { Download, FileUp, RefreshCw, Trash2 } from 'lucide-react';
 +import { Modal } from '../app/Modal';
@@ -4677,7 +6191,9 @@ index 0000000..37b1b54
 +  isImportBackup,
 +  restoreImportBackup,
 +  saveCategory,
++  IMPORT_PLACE_PREFIX,
 +  saveImport,
++  setFound,
 +  useImportStore,
 +} from './store';
 +
@@ -4950,13 +6466,17 @@ index 0000000..37b1b54
 +        result.newCategories,
 +        { replace: existing ? replace : false },
 +      );
++      for (const key of result.found) await setFound(`${IMPORT_PLACE_PREFIX}${key}`, true);
 +      setMessage(
 +        t('{added} new, {updated} updated, {removed} removed. Skipped: {skipped}.', {
 +          added: formatNumber(saved.added),
 +          updated: formatNumber(saved.updated),
 +          removed: formatNumber(saved.removed),
 +          skipped: formatNumber(
-+            result.stats.noCoordinates + result.stats.outOfBounds + result.stats.skippedCategory,
++            result.stats.noCoordinates +
++              result.stats.outOfBounds +
++              result.stats.skippedCategory +
++              result.stats.duplicates,
 +          ),
 +        }),
 +      );
@@ -5492,10 +7012,10 @@ index 0000000..dd66551
 +}
 diff --git a/src/imports/mapping.ts b/src/imports/mapping.ts
 new file mode 100644
-index 0000000..b7f01ca
+index 0000000..2b85267
 --- /dev/null
 +++ b/src/imports/mapping.ts
-@@ -0,0 +1,625 @@
+@@ -0,0 +1,647 @@
 +/**
 + * From a flat record table to `ImportedItem`s: field guessing, category mapping,
 + * coordinate transform (incl. calibration against known places) and deduplication.
@@ -5518,7 +7038,7 @@ index 0000000..b7f01ca
 +export const COVERAGE_BOUNDS = Object.freeze({ west: -11000, east: 4000, south: -8000, north: 11008 });
 +
 +const FIELD_HINTS: Record<keyof FieldMapping, RegExp[]> = {
-+  id: [/^(?:id|_id|uuid|guid|slug|key|__key|marker_?id|location_?id)$/i, /(?:^|[._])id$/i],
++  id: [/^(?:id|_id|uuid|guid|slug|key|__key|marker_?id|location_?id)$/i, /^(?!.*(?:categor\w*|type|kind|group|parent|layer|region|icon|user|author|owner)[._]?id$)(?:.*[._])?id$/i],
 +  title: [/^(?:title|name|label|display_?name|ingameaddress|c0)$/i, /(?:title|name|label)$/i],
 +  description: [/^(?:description|desc|text|notes?|details?|body|content|where|info|hint)$/i, /description|notes?$/i],
 +  category: [
@@ -5827,9 +7347,12 @@ index 0000000..b7f01ca
 +    extent.maxX <= CANONICAL_BOUNDS.east &&
 +    extent.minY >= CANONICAL_BOUNDS.south &&
 +    extent.maxY <= CANONICAL_BOUNDS.north;
-+  if (insideGame && (spanX > 400 || spanY > 400)) return IDENTITY_TRANSFORM;
 +  if (extent.minX >= 0 && extent.maxX <= 1 && extent.minY >= 0 && extent.maxY <= 1)
 +    return boundsTransform({ minX: 0, maxX: 1, minY: 0, maxY: 1 }, CANONICAL_BOUNDS, true);
++  // Anything already inside the game frame stays where it is – also a single marker or a
++  // handful close together. Stretching those across the map put them in its corners.
++  if (insideGame && (spanX > 1 || spanY > 1 || Math.abs(extent.minX) > 1 || Math.abs(extent.minY) > 1))
++    return IDENTITY_TRANSFORM;
 +  // Leaflet-style lat/lng (y up) vs. pixel coordinates (y down): negative latitudes hint at y up.
 +  const yDown = extent.minY >= 0;
 +  return boundsTransform(extent, COVERAGE_BOUNDS, yDown);
@@ -6002,6 +7525,8 @@ index 0000000..b7f01ca
 +}
 +
 +export interface ApplyResult {
++  /** Item keys the file itself marks as found. */
++  found: string[];
 +  items: ImportedItem[];
 +  /** New own categories that have to exist before the items are shown. */
 +  newCategories: { id: string; name: string; icon: string }[];
@@ -6033,6 +7558,8 @@ index 0000000..b7f01ca
 +  };
 +  const newCategories = new Map<string, { id: string; name: string; icon: string }>();
 +  const items = new Map<string, ImportedItem>();
++  /** Keys of records the file marks as found (round trip of an own export). */
++  const found = new Set<string>();
 +  const mapped = new Set(Object.values(fields).filter(Boolean));
 +  for (const record of table.records) {
 +    if (items.size >= IMPORT_LIMITS.items) break;
@@ -6082,14 +7609,24 @@ index 0000000..b7f01ca
 +      if (Object.keys(meta).length >= IMPORT_LIMITS.metaKeys) break;
 +      if (mapped.has(field) || field === '__key') continue;
 +      const value = cellText(record[field]);
-+      if (value) meta[field.replace(/^\^\./, '')] = value.slice(0, IMPORT_LIMITS.metaValue);
++      if (value) meta[field.replace(/^\^\./, '').replace(/^meta\./, '')] = value.slice(0, IMPORT_LIMITS.metaValue);
 +    }
-+    const key = `${sourceId}:${id}`;
++    let key = `${sourceId}:${id}`;
++    let itemId = id;
++    const clash = items.get(key);
++    if (clash && (clash.title !== title || clash.x !== x || clash.y !== y)) {
++      // The id column is not unique (a foreign key, a truncated number): different markers
++      // must not overwrite each other, so this one is identified by title and position.
++      itemId = safeItemId(`h${hashText(`${title}|${Math.round(x)}|${Math.round(y)}`)}`);
++      key = `${sourceId}:${itemId}`;
++    }
 +    if (items.has(key)) stats.duplicates++;
++    if (/^(?:true|1|yes|ja)$/i.test(cellText(record.found))) found.add(key);
++    delete meta.found;
 +    items.set(key, {
 +      key,
 +      sourceId,
-+      id,
++      id: itemId,
 +      category,
 +      ...(cellText(record[fields.subcategory])
 +        ? { subcategory: cellText(record[fields.subcategory]).slice(0, 80) }
@@ -6102,7 +7639,12 @@ index 0000000..b7f01ca
 +    });
 +  }
 +  stats.imported = items.size;
-+  return { items: [...items.values()], newCategories: [...newCategories.values()], stats };
++  return {
++    items: [...items.values()],
++    newCategories: [...newCategories.values()],
++    stats,
++    found: [...found].filter((key) => items.has(key)),
++  };
 +}
 +
 +/** A complete first proposal for a freshly parsed file. */
@@ -6123,16 +7665,16 @@ index 0000000..b7f01ca
 +}
 diff --git a/src/imports/parse.ts b/src/imports/parse.ts
 new file mode 100644
-index 0000000..93f4f7b
+index 0000000..f1c5932
 --- /dev/null
 +++ b/src/imports/parse.ts
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,311 @@
 +/**
 + * Turns an arbitrary JSON / GeoJSON / CSV text into flat record tables.
 + *
 + * Nothing here knows about game coordinates or categories: the result is a list of
 + * candidate tables (arrays of flat records) the mapping step can work with. This is
-+ * what makes "any file from DevTools, a mod's data folder or another map's export"
++ * what makes "any open data file, a mod's data folder or another map's export"
 + * importable without a dedicated parser per site.
 + */
 +
@@ -6349,7 +7891,11 @@ index 0000000..93f4f7b
 +          i++;
 +        } else quoted = false;
 +      } else field += char;
-+    } else if (char === '"' && field === '') quoted = true;
++    } else if (char === '"' && field.trim() === '') {
++      // `a, "b, c"`: blanks before the opening quote are not part of the value.
++      field = '';
++      quoted = true;
++    }
 +    else if (char === delimiter) {
 +      row.push(field);
 +      field = '';
@@ -6371,28 +7917,21 @@ index 0000000..93f4f7b
 +      const raw = (cells[index] ?? '').trim();
 +      if (raw === '') return;
 +      const numeric = decimalComma ? raw.replace(',', '.') : raw;
-+      record[name] = /^-?\d+(?:\.\d+)?(?:e-?\d+)?$/i.test(numeric) ? Number(numeric) : raw;
++      // Only plain numbers become numbers: "007", 20-digit ids and "1e5" must stay text,
++      // otherwise different ids collapse into one. Coordinates are parsed again on use.
++      record[name] = /^-?(?:0|[1-9]\d{0,14})(?:\.\d{1,12})?$/.test(numeric) ? Number(numeric) : raw;
 +    });
 +    return record;
 +  });
 +  return tableFrom('', records);
 +}
 +
-+/** Saved web pages: pull the JSON out of `<script id="__NEXT_DATA__">` and similar blocks. */
-+function extractEmbeddedJson(text: string): string | null {
-+  const next = /<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(text);
-+  if (next?.[1]) return next[1];
-+  const typed = /<script[^>]*type=["']application\/(?:ld\+)?json["'][^>]*>([\s\S]*?)<\/script>/i.exec(text);
-+  return typed?.[1] ?? null;
-+}
-+
 +export function parseFile(text: string, fileName = ''): ParsedFile {
 +  let body = text.replace(/^\uFEFF/, '').trim();
 +  if (!body) throw new Error('The file is empty.');
 +  if (body.startsWith('<')) {
-+    const embedded = extractEmbeddedJson(body);
-+    if (!embedded) throw new Error('This looks like a web page without embedded JSON data.');
-+    body = embedded.trim();
++    // Data files only. Saved web pages are deliberately not taken apart.
++    throw new Error('Web pages are not imported. Choose a JSON, GeoJSON or CSV data file.');
 +  }
 +  // `var data = {...};` / `export default [...]` from a mod's .js data file.
 +  if (!/^[[{]/.test(body)) {
@@ -6443,10 +7982,10 @@ index 0000000..93f4f7b
 +}
 diff --git a/src/imports/presets.ts b/src/imports/presets.ts
 new file mode 100644
-index 0000000..5a6104e
+index 0000000..6de7a91
 --- /dev/null
 +++ b/src/imports/presets.ts
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,168 @@
 +/**
 + * Parser presets: known file layouts that import without manual mapping.
 + *
@@ -6513,7 +8052,9 @@ index 0000000..5a6104e
 +          subcategory: table.fields.includes('subcategory') ? 'subcategory' : '',
 +          x: 'x',
 +          y: 'y',
-+          source: table.fields.includes('source') ? 'source' : '',
++          // Ids of an own export are already unique; prefixing them with the source title
++          // would change every id on the way back in.
++          source: '',
 +        },
 +        transform: IDENTITY_TRANSFORM,
 +        preset: 'leonida-markers',
@@ -7081,19 +8622,20 @@ index 0000000..7aac958
 +  return { items: items.length, found: found.length };
 +}
 diff --git a/src/main.tsx b/src/main.tsx
-index 99ce247..5605faf 100644
+index 99ce247..e2a9e5b 100644
 --- a/src/main.tsx
 +++ b/src/main.tsx
-@@ -10,6 +10,8 @@ import { initializeAnalytics } from './app/analytics';
+@@ -10,6 +10,9 @@ import { initializeAnalytics } from './app/analytics';
  import { AnalyticsConsent } from './app/AnalyticsConsent';
  import './app/atlas.css';
  import './features/project/project.css';
-+import { isAndroidShell } from './app/android';
++import './app/phone.css';
++import { initSystemInsets, isAndroidShell } from './app/android';
 +import { t } from './i18n';
  
  class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
    state = { failed: false };
-@@ -19,15 +21,15 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
+@@ -19,15 +22,15 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
    render() {
      return this.state.failed ? (
        <main className="full-loading">
@@ -7112,7 +8654,18 @@ index 99ce247..5605faf 100644
          </button>
        </main>
      ) : (
-@@ -45,7 +47,8 @@ createRoot(document.getElementById('root')!).render(
+@@ -35,7 +38,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
+     );
+   }
+ }
++initSystemInsets();
+ initializeAnalytics(import.meta.env.VITE_ANALYTICS_ID);
++// The build pre-renders a light English text page into #root; it stays hidden until React paints.
++document.documentElement.removeAttribute('data-boot');
+ createRoot(document.getElementById('root')!).render(
+   <StrictMode>
+     <ErrorBoundary>
+@@ -45,7 +51,8 @@ createRoot(document.getElementById('root')!).render(
      </ErrorBoundary>
    </StrictMode>,
  );

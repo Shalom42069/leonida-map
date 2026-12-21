@@ -237,7 +237,7 @@ const GTA6HELP_CATEGORY = {
 /** GTADB tag → type, mirrored from the app (only used to find duplicates of catalogue places). */
 const GTADB_TAGS = {
   '#bank': 'bank', '#loans': 'loans', '#jewels': 'jewels', '#pawn': 'pawn', '#convenience': 'convenience',
-  '#guns': 'ammunation', '#gunrange': 'range', '#modshop': 'modshop', '#paynspray': 'paynspray',
+  '#guns': 'ammunation', '#gunrange': 'ammunation', '#modshop': 'modshop', '#paynspray': 'paynspray',
   "#pay'n'spray": 'paynspray', '#garage': 'garage', '#carwash': 'carwash', '#safehouse': 'safehouse',
   '#gas': 'gas', '#police': 'police', '#hospital': 'hospital', hotel: 'hotel', '#food': 'food', food: 'food',
   restaurant: 'food', '#fastfood': 'food', '#streetfood': 'food', '#deli': 'food', '#bar': 'bar',
@@ -261,6 +261,14 @@ const MATCH_RADIUS = {
   'vehicle-spawn': 4, loot: 12, scoop: 15, atm: 12, card: 15,
 };
 const CATALOGUE_RADIUS = 45;
+/** Below this a catalogue place of the same type is the same place whatever it is called. */
+const CATALOGUE_NEAR = 15;
+/** Complete sets taken from the game files: GTAVIMap is authoritative, community pins attach to it. */
+const COMPLETE_SETS = new Set(['stunt', 'bridge', 'knife', 'kittylab', 'meteorite', 'underwater', 'meditation', 'flamingo', 'treasure', 'watch', 'hoop']);
+/** Categories whose markers are individually named things; there the names must agree too. */
+const NAMED = new Set(['event', 'weapon', 'vehicle', 'magazine', 'card', 'arcade', 'race', 'easter-egg', 'animal']);
+/** Two differently named things this close are still treated as one spot. */
+const SAME_SPOT = 3;
 const BOUNDS = { west: -16000, east: 4000, south: -8000, north: 12000 };
 
 // ───────────────────────── helpers ─────────────────────────
@@ -605,6 +613,22 @@ class Grid {
 }
 
 /** Keep the richer text of two records for the same marker and remember both sources. */
+const TITLE_STOP = new Set(['the', 'and', 'of', 'for', 'with', 'from', 'request', 'location', 'spot', 'point']);
+const titleTokens = (text) => new Set(norm(text).split(' ').filter((word) => word.length >= 3 && !/^\d+$/.test(word) && !TITLE_STOP.has(word)));
+const isGeneric = (record) => !record.title || norm(record.title) === norm(record.subcategory) || norm(record.title) === norm(record.category) || /^(stunt jump|safe|random event|atm|bus stop)s?$/i.test(record.title);
+/**
+ * Proximity alone merged different things ("Skunk Ape Traces" into "Tree man", two different
+ * cars parked side by side). When both records carry a real name, the names must overlap.
+ */
+function namesAgree(a, b) {
+  if (isGeneric(a) || isGeneric(b)) return true;
+  const left = titleTokens(a.title);
+  const right = titleTokens(b.title);
+  if (!left.size || !right.size) return true;
+  for (const word of left) if (right.has(word)) return true;
+  return false;
+}
+
 function mergeInto(target, other) {
   for (const source of other.sources) if (!target.sources.includes(source)) target.sources.push(source);
   if (other.stableKey !== target.stableKey && !target.aliases.includes(other.stableKey) && target.aliases.length < 4)
@@ -642,10 +666,15 @@ function merge(batches, gtadb, stats) {
       // 1. Same type close by in an earlier source (or the same source listing a spot twice).
       const twin = grid.nearest(item.x, item.y, radius, (other) => {
         if (other.category !== item.category) return false;
+        const distance = Math.hypot(other.x - item.x, other.y - item.y);
         if (other.sources.includes(source)) {
-          // Within one source only exact repeats are duplicates (two cards can share a table).
-          return Math.hypot(other.x - item.x, other.y - item.y) < 1.5 && norm(other.title) === norm(item.title);
+          // A complete set from the game files already lists every item: a further community
+          // pin beside one of them is a second pin for it, not a new item.
+          if (COMPLETE_SETS.has(item.category) && other.sources[0] === 'gtavimap' && source !== 'gtavimap') return true;
+          // Otherwise only exact repeats are duplicates (two cards can share a table).
+          return distance < 1.5 && norm(other.title) === norm(item.title);
         }
+        if (NAMED.has(item.category) && distance > SAME_SPOT && !namesAgree(other, item)) return false;
         // Card sets and vehicle models must agree when both sides name them.
         if (item.category === 'vehicle-spawn') return norm(other.subcategory) === norm(item.subcategory);
         return true;
@@ -656,7 +685,17 @@ function merge(batches, gtadb, stats) {
         continue;
       }
       // 2. Shops and services the GTADB catalogue already shows under the same filter.
-      if (CATALOGUE_TYPES.has(item.category) && catalogue.nearest(item.x, item.y, CATALOGUE_RADIUS, (place) => place.types.has(item.category))) {
+      if (
+        CATALOGUE_TYPES.has(item.category) &&
+        catalogue.nearest(
+          item.x,
+          item.y,
+          CATALOGUE_RADIUS,
+          (place) =>
+            place.types.has(item.category) &&
+            (Math.hypot(place.x - item.x, place.y - item.y) <= CATALOGUE_NEAR || namesAgree(place, item)),
+        )
+      ) {
         catalogueDuplicates++;
         continue;
       }

@@ -6,7 +6,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.util.Base64
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -46,6 +49,9 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: ByteArray? = null
 
+    /** Systemleisten in CSS-Pixeln (oben, rechts, unten, links); die Web-App zeichnet darunter. */
+    @Volatile private var safeInsets = "0,0,0,0"
+
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         fileCallback?.onReceiveValue(uri?.let { arrayOf(it) })
         fileCallback = null
@@ -76,15 +82,33 @@ class MainActivity : ComponentActivity() {
 
         val root = FrameLayout(this).apply { setBackgroundColor(BG) }
         webView = WebView(this).apply { setBackgroundColor(BG) }
+        // Kein Web-typisches Überscroll-Leuchten und keine Scrollbalken am Rand.
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        webView.isVerticalScrollBarEnabled = false
+        webView.isHorizontalScrollBarEnabled = false
+        webView.isHapticFeedbackEnabled = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        }
         root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
-        // Inhalt nicht unter Statusleiste, Navigationsleiste, Kamera-Loch oder Tastatur
+        // Edge-to-edge: Die Karte läuft unter Status- und Navigationsleiste durch. Die Web-App
+        // bekommt die Leistenhöhen als CSS-Variablen (--sat/--sar/--sab/--sal) und hält nur ihre
+        // Bedienelemente frei. Nur die Tastatur verkleinert den Inhalt weiterhin.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val b = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(b.left, b.top, b.right, b.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(0, 0, 0, ime.bottom)
+            val d = resources.displayMetrics.density
+            val bottom = if (ime.bottom > 0) 0 else bars.bottom
+            val next = listOf(bars.top, bars.right, bottom, bars.left).joinToString(",") { (it / d).toString() }
+            if (next != safeInsets) {
+                safeInsets = next
+                webView.evaluateJavascript("window.__atlasInsets && window.__atlasInsets('$next')", null)
+            }
             WindowInsetsCompat.CONSUMED
         }
 
@@ -113,6 +137,13 @@ class MainActivity : ComponentActivity() {
                 val url = request.url
                 if (url.host == HOST) return false
                 openExternal(url)
+                return true
+            }
+
+            // Android may kill the WebView renderer under memory pressure. Without this the
+            // whole app crashes; with it the screen is simply rebuilt.
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                recreate()
                 return true
             }
 
@@ -239,6 +270,23 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        /** Aktuelle Systemleisten-Abstände, synchron beim Start der Web-App gelesen. */
+        @JavascriptInterface
+        fun insets(): String = safeInsets
+
+        /** Kurzes haptisches Feedback wie bei nativen Bedienelementen. */
+        @JavascriptInterface
+        fun haptic(kind: String) {
+            val constant = when (kind) {
+                "confirm" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                "reject" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                "long" -> HapticFeedbackConstants.LONG_PRESS
+                "tick" -> if (Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.TEXT_HANDLE_MOVE else HapticFeedbackConstants.CLOCK_TICK
+                else -> HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            runOnUiThread { webView.performHapticFeedback(constant) }
+        }
+
         @JavascriptInterface
         fun saveFile(name: String, base64: String) {
             val bytes = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull() ?: return
@@ -251,7 +299,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val HOST = "appassets.androidplatform.net"
-        private const val BG = 0xFF0F1E2A.toInt()
+        private const val BG = 0xFF0B202C.toInt()
 
         /** Leitet Blob-Downloads (Backups) an die App weiter, weil die WebView sie selbst nicht speichern kann. */
         private val DOWNLOAD_PATCH = """
