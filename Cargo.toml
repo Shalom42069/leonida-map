@@ -1,0 +1,36 @@
+[package]
+name = "leonida"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "android-native-activity"] }
+# Only for its feature: the icons on the map are monochrome emoji.
+egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22"
+android-activity = { version = "0.6", features = ["native-activity"] }
+
+# winit needs a windowing backend to compile on the development machine (tests run there).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["x11"] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["wgpu", "eframe"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]
+members = ["prep"]

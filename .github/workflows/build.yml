@@ -1,0 +1,60 @@
+name: Leonida A (Rust)
+
+on:
+  push:
+    branches: [rust-a]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Data source: Leonida Atlas, places from gtadb.org and GTA6SafeCode (CC BY 4.0).
+  ATLAS_COMMIT: 1929fd5b78842ea3a9272a07bd2b4bdfa3be57ab
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Assets
+        run: |
+          git init -q /tmp/atlas && cd /tmp/atlas
+          git fetch -q --depth 1 https://github.com/navanem/gta6-leonida-atlas "$ATLAS_COMMIT" && git checkout -q FETCH_HEAD
+          cd "$GITHUB_WORKSPACE" && cargo run --release -p prep -- /tmp/atlas assets
+      - name: Test
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy mesa-vulkan-drivers
+          cargo test
+      - name: APK
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          ./android/build.sh "$GITHUB_RUN_NUMBER" LeonidaRustA.apk arm64-v8a
+          ./android/build.sh "$GITHUB_RUN_NUMBER" emulator.apk x86_64
+          ls -l ./*.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: ./android/smoke.sh emulator.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator
+          path: |
+            shot-*.png
+            logcat.txt
+      - name: Publish
+        run: |
+          mkdir /tmp/publish && cp LeonidaRustA.apk shot-*.png /tmp/publish/ && cd /tmp/publish
+          git init -q -b apk-rust-a
+          git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "Leonida A build $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-rust-a

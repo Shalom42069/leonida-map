@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No Java or Kotlin: Android's own NativeActivity loads libleonida.so and calls android_main. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.marlon.leonidamap.rust">
+    <application
+        android:label="Leonida A"
+        android:icon="@mipmap/icon"
+        android:hasCode="false"
+        android:extractNativeLibs="true">
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode|locale|layoutDirection">
+            <meta-data android:name="android.app.lib_name" android:value="leonida" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
