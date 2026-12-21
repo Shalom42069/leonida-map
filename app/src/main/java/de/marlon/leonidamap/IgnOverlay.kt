@@ -121,8 +121,9 @@ class IgnOverlay(private val activity: ComponentActivity, private val host: Fram
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress?.progress = newProgress
-                    progress?.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    val bar = this@IgnOverlay.progress ?: return
+                    bar.progress = newProgress
+                    bar.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
                 }
             }
             loadUrl(IGN_URL)
