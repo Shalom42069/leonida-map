@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ign_title">IGN · Leonida</string>
-    <string name="ign_back_to_atlas">Atlas</string>
-    <string name="ign_reload">Neu laden</string>
-    <string name="ign_open_browser">Im Browser öffnen</string>
 
     <string name="update_checking">Suche nach Updates …</string>
     <string name="update_check_failed">Update-Prüfung fehlgeschlagen. Bist du online?</string>

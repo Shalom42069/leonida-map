@@ -1,17 +1,67 @@
 diff --git a/src/app/App.tsx b/src/app/App.tsx
-index 081e065..03bcbbd 100644
+index 081e065..501d9f4 100644
 --- a/src/app/App.tsx
 +++ b/src/app/App.tsx
-@@ -19,6 +19,8 @@ import { Sidebar } from './Sidebar';
+@@ -1,6 +1,7 @@
+ import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+ import { Box, Info, MapPinPlus, Menu, X } from 'lucide-react';
+ import { loadCatalogue, markerToPlace } from '../data/catalogue';
++import { loadOpenData } from '../data/open-data';
+ import { filterPlaces } from '../domain/filter';
+ import { DEFAULT_LAYERS } from '../features/map/layers';
+ import MapView from '../features/map/MapView';
+@@ -19,6 +20,8 @@ import { Sidebar } from './Sidebar';
  import { resolveRoute } from './routes';
  import { updateAtlasHead } from './seo';
  import type { Position } from '../domain/types';
 +import { t } from '../i18n';
-+import { canOpenIgn, openIgn } from './android';
++import { hydrateImports, useImportStore } from '../imports/store';
  
  const PlaceDetails = lazy(() => import('../features/library/PlaceDetails'));
  const MarkerEditor = lazy(() => import('../features/editor/MarkerEditor'));
-@@ -96,6 +98,12 @@ export default function App() {
+@@ -26,6 +29,7 @@ const BackupDialog = lazy(() => import('../features/library/BackupDialog'));
+ const SettingsDialog = lazy(() => import('../features/library/SettingsDialog'));
+ const ExplorerView = lazy(() => import('../features/explorer/ExplorerView'));
+ const ProjectPage = lazy(() => import('../features/project/ProjectPage'));
++const ImportDialog = lazy(() => import('../imports/ImportDialog'));
+ 
+ let cataloguePromise: ReturnType<typeof loadCatalogue> | undefined;
+ for (const layer of DEFAULT_LAYERS) {
+@@ -33,6 +37,8 @@ for (const layer of DEFAULT_LAYERS) {
+ }
+ if (!atlasRegistry.sources.has('public'))
+   atlasRegistry.registerDataSource({ id: 'public', load: loadCatalogue });
++if (!atlasRegistry.sources.has('open-data'))
++  atlasRegistry.registerDataSource({ id: 'open-data', load: loadOpenData });
+ 
+ export default function App() {
+   const [route, setRoute] = useState(() => resolveRoute(location.pathname, location.search));
+@@ -58,7 +64,23 @@ export default function App() {
+   const ready = usePersistenceStore((s) => s.ready);
+   const persistenceLoading = usePersistenceStore((s) => s.status === 'loading');
+   const workspaceRevision = useWorkspaceStore((s) => s.revision);
+-  const allPlaces = useMemo(() => [...places, ...markers.map(markerToPlace)], [places, markers]);
++  const importedPlaces = useImportStore((s) => s.places);
++  const foundIds = useImportStore((s) => s.found);
++  const importDialog = useImportStore((s) => s.dialog);
++  // Own categories change what type chips and pins show; re-render when they do.
++  useImportStore((s) => s.categories);
++  const allPlaces = useMemo(() => {
++    // "Found" for catalogue and imported places lives in the import store, keyed by place id.
++    const withFound = (place: (typeof places)[number]) =>
++      foundIds.has(place.id) || place.aliasIds?.some((alias) => foundIds.has(alias))
++        ? { ...place, found: true }
++        : place;
++    return [
++      ...(foundIds.size ? places.map(withFound) : places),
++      ...importedPlaces.map(withFound),
++      ...markers.map(markerToPlace),
++    ];
++  }, [places, importedPlaces, foundIds, markers]);
+   const deferredQuery = useDeferredValue(filters.query);
+   const filtered = useMemo(
+     () =>
+@@ -96,6 +118,12 @@ export default function App() {
      useMapStore.getState().setEditor('none');
    }, []);
    const closeDialog = useCallback(() => useUiStore.getState().setDialog(null), []);
@@ -24,7 +74,15 @@ index 081e065..03bcbbd 100644
    const goMap = useCallback(() => {
      history.pushState({}, '', import.meta.env.BASE_URL);
      setRoute(resolveRoute(location.pathname, location.search));
-@@ -120,7 +128,7 @@ export default function App() {
+@@ -112,6 +140,7 @@ export default function App() {
+   useEffect(() => {
+     useMapStore.getState().setLayers([...atlasRegistry.layers.values()]);
+     void hydrateUserData();
++    void hydrateImports();
+     cataloguePromise ??= Promise.all(
+       [...atlasRegistry.sources.values()].map((source) => source.load()),
+     ).then((batches) => batches.flat());
+@@ -120,7 +149,7 @@ export default function App() {
        .catch(() =>
          useDomainStore
            .getState()
@@ -33,7 +91,7 @@ index 081e065..03bcbbd 100644
        );
      const network = (event: Event) =>
        usePersistenceStore.setState({ offline: event.type === 'offline' });
-@@ -144,6 +152,37 @@ export default function App() {
+@@ -144,6 +173,41 @@ export default function App() {
        }
      };
      document.addEventListener('keydown', keyboard);
@@ -43,6 +101,10 @@ index 081e065..03bcbbd 100644
 +      const mapState = useMapStore.getState();
 +      if (document.querySelector('.leaflet-popup')) {
 +        document.querySelector<HTMLElement>('.leaflet-popup-close-button')?.click();
++        return true;
++      }
++      if (useImportStore.getState().dialog) {
++        useImportStore.getState().closeDialog();
 +        return true;
 +      }
 +      if (ui.dialog) {
@@ -71,7 +133,7 @@ index 081e065..03bcbbd 100644
      const channel =
        typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('leonida-atlas-local') : null;
      channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
-@@ -184,9 +223,9 @@ export default function App() {
+@@ -184,9 +248,9 @@ export default function App() {
      const initialPlace = allPlaces.find((place) => place.id === route.placeId);
      // Deep links must wait for the catalogue/local hydration before choosing a spawn.
      if (route.placeId && !initialPlace && (status === 'loading' || persistenceLoading))
@@ -83,7 +145,7 @@ index 081e065..03bcbbd 100644
          <ExplorerView
            key={`${route.placeId ?? 'default'}:${workspaceRevision}`}
            initialPlace={initialPlace}
-@@ -198,17 +237,17 @@ export default function App() {
+@@ -198,17 +262,17 @@ export default function App() {
    }
    if (route.view === 'project')
      return (
@@ -104,7 +166,7 @@ index 081e065..03bcbbd 100644
          <MapView
            places={filtered}
            layers={layers}
-@@ -218,28 +257,39 @@ export default function App() {
+@@ -218,28 +282,29 @@ export default function App() {
            preferences={preferences}
            onSelect={select}
            onPlacePosition={placePosition}
@@ -132,16 +194,6 @@ index 081e065..03bcbbd 100644
 -              <span>3D explorer</span>
 +              <span>{t('3D explorer')}</span>
              </button>
-+            {canOpenIgn() && (
-+              <button
-+                className="button ign-button"
-+                onClick={openIgn}
-+                title={t('IGN map: weapons, vehicles, collectibles (online)')}
-+              >
-+                <span aria-hidden="true">🌐</span>
-+                <span>{t('IGN map')}</span>
-+              </button>
-+            )}
              <button
                className="icon-button map-about"
 -              aria-label="About this atlas"
@@ -149,7 +201,7 @@ index 081e065..03bcbbd 100644
                onClick={() => navigate('about')}
              >
                <Info size={19} />
-@@ -250,7 +300,7 @@ export default function App() {
+@@ -250,7 +315,7 @@ export default function App() {
            <div className="map-notice inline-error" role="alert">
              {error}
              <button className="text-button" onClick={() => location.reload()}>
@@ -158,7 +210,7 @@ index 081e065..03bcbbd 100644
              </button>
            </div>
          )}
-@@ -259,16 +309,16 @@ export default function App() {
+@@ -259,16 +324,16 @@ export default function App() {
              <MapPinPlus size={19} />
              <span>
                {editorMode === 'create'
@@ -179,7 +231,7 @@ index 081e065..03bcbbd 100644
                <X size={18} />
              </button>
            </div>
-@@ -277,7 +327,7 @@ export default function App() {
+@@ -277,7 +342,7 @@ export default function App() {
        <Suspense
          fallback={
            <div className="loading-panel" role="status">
@@ -188,6 +240,14 @@ index 081e065..03bcbbd 100644
            </div>
          }
        >
+@@ -285,6 +350,7 @@ export default function App() {
+         {editorOpen && <MarkerEditor position={draftPosition} onClose={closeEditor} />}
+         {dialog === 'backup' && <BackupDialog onClose={closeDialog} />}
+         {dialog === 'settings' && <SettingsDialog onClose={closeDialog} />}
++        {importDialog && <ImportDialog />}
+       </Suspense>
+     </main>
+   );
 diff --git a/src/app/Modal.tsx b/src/app/Modal.tsx
 index c51ef0e..9811bd4 100644
 --- a/src/app/Modal.tsx
@@ -210,7 +270,7 @@ index c51ef0e..9811bd4 100644
          </button>
        </header>
 diff --git a/src/app/Sidebar.tsx b/src/app/Sidebar.tsx
-index 9409bdd..c8deac1 100644
+index 9409bdd..026397b 100644
 --- a/src/app/Sidebar.tsx
 +++ b/src/app/Sidebar.tsx
 @@ -1,4 +1,4 @@
@@ -219,13 +279,23 @@ index 9409bdd..c8deac1 100644
  import {
    ArrowDown,
    ArrowUp,
-@@ -13,19 +13,21 @@ import {
+@@ -6,6 +6,7 @@ import {
+   ChevronRight,
+   Compass,
+   Database,
++  FileUp,
+   Layers,
+   MapPin,
+   Search,
+@@ -13,19 +14,23 @@ import {
    X,
  } from 'lucide-react';
  import type { Category, Place } from '../domain/types';
 -import { useDomainStore, useMapStore, useUiStore } from '../stores/atlas';
 +import { useDomainStore, useMapStore, useUiStore, useUserStore } from '../stores/atlas';
-+import { POI_GROUPS, POI_TYPES } from '../domain/poi';
++import { POI_GROUPS, allPoiTypes } from '../domain/poi';
++import { setShowEmpty, useImportStore } from '../imports/store';
++import { useOpenDataStore } from '../data/open-data';
  import { SavedPlaces } from '../features/library/SavedPlaces';
  import { Status } from './Status';
  import { setAccountEntryTarget } from '../capabilities/extension-host';
@@ -249,7 +319,7 @@ index 9409bdd..c8deac1 100644
  ];
  
  function LayerManager() {
-@@ -51,7 +53,7 @@ function LayerManager() {
+@@ -51,7 +56,7 @@ function LayerManager() {
    return (
      <div className="layer-manager">
        <p className="panel-intro">
@@ -258,7 +328,7 @@ index 9409bdd..c8deac1 100644
        </p>
        {ordered.map((layer, index) => (
          <div className="layer-row" key={layer.id}>
-@@ -71,14 +73,14 @@ function LayerManager() {
+@@ -71,14 +76,14 @@ function LayerManager() {
              />
              <span className="layer-dot" style={{ background: layer.style.color }} />
              <span>
@@ -276,7 +346,7 @@ index 9409bdd..c8deac1 100644
                disabled={index === 0}
                onClick={() => move(layer.id, -1)}
              >
-@@ -86,7 +88,7 @@ function LayerManager() {
+@@ -86,7 +91,7 @@ function LayerManager() {
              </button>
              <button
                className="icon-button"
@@ -285,7 +355,7 @@ index 9409bdd..c8deac1 100644
                disabled={index === ordered.length - 1}
                onClick={() => move(layer.id, 1)}
              >
-@@ -96,8 +98,7 @@ function LayerManager() {
+@@ -96,8 +101,7 @@ function LayerManager() {
          </div>
        ))}
        <p className="empty-state">
@@ -295,7 +365,7 @@ index 9409bdd..c8deac1 100644
        </p>
      </div>
    );
-@@ -125,7 +126,7 @@ function Results({ places }: { places: Place[] }) {
+@@ -125,7 +129,7 @@ function Results({ places }: { places: Place[] }) {
    return (
      <>
        <div className="filter-controls">
@@ -304,7 +374,7 @@ index 9409bdd..c8deac1 100644
          <select
            id="category"
            value={filters.category}
-@@ -148,11 +149,11 @@ function Results({ places }: { places: Place[] }) {
+@@ -148,11 +152,11 @@ function Results({ places }: { places: Place[] }) {
                  useUiStore.getState().setFilters({ favoritesOnly: e.target.checked })
                }
              />
@@ -318,7 +388,7 @@ index 9409bdd..c8deac1 100644
              value={filters.evidence}
              onChange={(e) =>
                useUiStore
-@@ -160,26 +161,27 @@ function Results({ places }: { places: Place[] }) {
+@@ -160,26 +164,27 @@ function Results({ places }: { places: Place[] }) {
                  .setFilters({ evidence: e.target.value as 'all' | 'approximate' | 'uncertain' })
              }
            >
@@ -354,7 +424,7 @@ index 9409bdd..c8deac1 100644
            {places.slice(0, limit).map((place) => (
              <button
                className={`place-result ${selectedId === place.id ? 'active' : ''}`}
-@@ -188,17 +190,17 @@ function Results({ places }: { places: Place[] }) {
+@@ -188,17 +193,17 @@ function Results({ places }: { places: Place[] }) {
              >
                <MapPin size={19} />
                <span>
@@ -378,7 +448,7 @@ index 9409bdd..c8deac1 100644
                  </small>
                </span>
                <ChevronRight size={16} />
-@@ -215,7 +217,7 @@ function Results({ places }: { places: Place[] }) {
+@@ -215,7 +220,7 @@ function Results({ places }: { places: Place[] }) {
              setLimit((n) => n + 50);
            }}
          >
@@ -387,7 +457,7 @@ index 9409bdd..c8deac1 100644
          </button>
        )}
      </>
-@@ -227,15 +229,15 @@ export function Sidebar({ places }: { places: Place[] }) {
+@@ -227,15 +232,15 @@ export function Sidebar({ places }: { places: Place[] }) {
    const open = useUiStore((s) => s.sidebarOpen);
    const query = useUiStore((s) => s.filters.query);
    return (
@@ -406,7 +476,7 @@ index 9409bdd..c8deac1 100644
            onClick={() => useUiStore.getState().setSidebar(false)}
          >
            <X size={21} />
-@@ -247,22 +249,22 @@ export function Sidebar({ places }: { places: Place[] }) {
+@@ -247,22 +252,22 @@ export function Sidebar({ places }: { places: Place[] }) {
            id="atlas-search"
            type="search"
            maxLength={250}
@@ -436,7 +506,7 @@ index 9409bdd..c8deac1 100644
            ] as const
          ).map((item) => (
            <button
-@@ -294,17 +296,99 @@ export function Sidebar({ places }: { places: Place[] }) {
+@@ -294,17 +299,237 @@ export function Sidebar({ places }: { places: Place[] }) {
                useUiStore.getState().setDialog('settings');
              }}>
              <Settings size={17} />
@@ -466,57 +536,108 @@ index 9409bdd..c8deac1 100644
 +function TypeFilter() {
 +  const places = useDomainStore((s) => s.places);
 +  const markers = useUserStore((s) => s.markers);
++  const imported = useImportStore((s) => s.places);
++  const foundIds = useImportStore((s) => s.found);
++  const showEmpty = useImportStore((s) => s.showEmpty);
++  const sources = useImportStore((s) => s.sources);
++  useImportStore((s) => s.categories);
 +  const types = useUiStore((s) => s.filters.types ?? []);
 +  const hideFound = useUiStore((s) => s.filters.hideFound ?? false);
++  const sourceId = useUiStore((s) => s.filters.sourceId ?? null);
++  const sub = useUiStore((s) => s.filters.sub ?? null);
++  const openSources = useOpenDataStore((s) => s.sources);
++  const [emptyHint, setEmptyHint] = useState<string | null>(null);
 +  const counts = useMemo(() => {
 +    const total = new Map<string, number>();
 +    const found = new Map<string, number>();
-+    for (const place of places)
-+      for (const id of place.poi ?? []) total.set(id, (total.get(id) ?? 0) + 1);
++    const add = (map: Map<string, number>, id: string) => map.set(id, (map.get(id) ?? 0) + 1);
++    // Subcategories (card sets, vehicle models …) of the single active type, for the second select.
++    const single = types.length === 1 ? types[0] : null;
++    const subs = new Map<string, number>();
++    for (const list of [places, imported])
++      for (const place of list) {
++        const isFound =
++          foundIds.has(place.id) || place.aliasIds?.some((alias) => foundIds.has(alias)) === true;
++        for (const id of place.poi ?? []) {
++          add(total, id);
++          if (isFound) add(found, id);
++          if (id === single && place.sub) add(subs, place.sub);
++        }
++      }
 +    for (const marker of markers) {
 +      if (!marker.kind) continue;
-+      total.set(marker.kind, (total.get(marker.kind) ?? 0) + 1);
-+      if (marker.found) found.set(marker.kind, (found.get(marker.kind) ?? 0) + 1);
++      add(total, marker.kind);
++      if (marker.found) add(found, marker.kind);
 +    }
-+    return { total, found };
-+  }, [places, markers]);
++    return {
++      total,
++      found,
++      subs: [...subs.entries()].sort((a, b) => a[0].localeCompare(b[0])),
++    };
++  }, [places, imported, foundIds, markers, types]);
 +  const toggle = (id: string) =>
 +    useUiStore.getState().setFilters({
 +      types: types.includes(id) ? types.filter((type) => type !== id) : [...types, id],
++      sub: null,
 +    });
++  const all = allPoiTypes();
++  const hiddenEmpty = all.filter((type) => (counts.total.get(type.id) ?? 0) === 0).length;
++  const hinted = emptyHint ? all.find((type) => type.id === emptyHint) : undefined;
 +  return (
 +    <div className="type-filter">
 +      <div className="row-between">
 +        <strong>{t('What to show')}</strong>
 +        {types.length ? (
-+          <button className="text-button" onClick={() => useUiStore.getState().setFilters({ types: [] })}>
++          <button className="text-button" onClick={() => useUiStore.getState().setFilters({ types: [], sub: null })}>
 +            {t('Show all types')}
 +          </button>
 +        ) : null}
 +      </div>
 +      {POI_GROUPS.map((group) => {
-+        const members = POI_TYPES.filter(
-+          (type) => type.group === group.id && (type.personal || (counts.total.get(type.id) ?? 0) > 0),
++        const members = all.filter(
++          (type) =>
++            type.group === group.id &&
++            (showEmpty || types.includes(type.id) || (counts.total.get(type.id) ?? 0) > 0),
 +        );
 +        if (!members.length) return null;
 +        const activeInGroup = members.some((type) => types.includes(type.id));
 +        return (
-+          <details key={group.id} open={group.id === 'collect' || activeInGroup}>
++          <details
++            key={group.id}
++            open={group.id === 'collect' || group.id === 'custom' || activeInGroup || undefined}
++          >
 +            <summary>{t(group.name)}</summary>
 +            <div className="type-chips">
 +              {members.map((type) => {
 +                const total = counts.total.get(type.id) ?? 0;
 +                const found = counts.found.get(type.id) ?? 0;
++                const trackable = type.personal || found > 0 || type.goal !== undefined;
++                const empty = total === 0;
 +                return (
 +                  <button
 +                    key={type.id}
 +                    type="button"
-+                    className={`type-chip ${types.includes(type.id) ? 'is-active' : ''}`}
++                    className={`type-chip ${types.includes(type.id) ? 'is-active' : ''} ${empty ? 'is-empty' : ''}`}
 +                    aria-pressed={types.includes(type.id)}
-+                    onClick={() => toggle(type.id)}
++                    title={
++                      type.goal
++                        ? t('100 %: {required} of {total} in the game', {
++                            required: type.goal.required,
++                            total: type.goal.total,
++                          })
++                        : undefined
++                    }
++                    onClick={() => {
++                      // An empty category cannot filter anything: offer ways to fill it instead.
++                      if (empty && !types.includes(type.id)) setEmptyHint(type.id);
++                      else {
++                        setEmptyHint(null);
++                        toggle(type.id);
++                      }
++                    }}
 +                  >
 +                    <span aria-hidden="true">{type.icon}</span> {t(type.name)}
-+                    <small>{type.personal ? `${found}/${total}` : formatNumber(total)}</small>
++                    <small>{empty ? '–' : trackable ? `${found}/${formatNumber(total)}` : formatNumber(total)}</small>
 +                  </button>
 +                );
 +              })}
@@ -524,6 +645,84 @@ index 9409bdd..c8deac1 100644
 +          </details>
 +        );
 +      })}
++      {hinted && (
++        <div className="empty-type-hint" role="status">
++          <p>
++            <strong>
++              {hinted.icon} {t(hinted.name)}
++            </strong>{' '}
++            {t('has no entries yet.')}
++            {hinted.goal
++              ? ` ${t('The game has {total} ({required} needed for 100 %).', {
++                  total: hinted.goal.total,
++                  required: hinted.goal.required,
++                })}`
++              : ''}
++          </p>
++          <div className="button-row">
++            <button
++              className="button"
++              onClick={() => useImportStore.getState().openDialog({ category: hinted.id })}
++            >
++              <FileUp size={16} />
++              {t('Import data')}
++            </button>
++            <button
++              className="button"
++              onClick={() => {
++                setEmptyHint(null);
++                useUiStore.getState().setFilters({ types: [...types, hinted.id] });
++              }}
++            >
++              {t('Show anyway')}
++            </button>
++            <button className="icon-button" aria-label={t('Close')} onClick={() => setEmptyHint(null)}>
++              <X size={16} />
++            </button>
++          </div>
++        </div>
++      )}
++      {counts.subs.length > 1 && (
++        <label className="source-filter">
++          <span>{t('Subcategory')}</span>
++          <select
++            className="compact-select"
++            value={sub ?? ''}
++            onChange={(e) => useUiStore.getState().setFilters({ sub: e.target.value || null })}
++          >
++            <option value="">{t('All')}</option>
++            {counts.subs.map(([name, count]) => (
++              <option key={name} value={name}>
++                {name} ({formatNumber(count)})
++              </option>
++            ))}
++          </select>
++        </label>
++      )}
++      {sources.length + openSources.length > 0 && (
++        <label className="source-filter">
++          <span>{t('Data source')}</span>
++          <select
++            className="compact-select"
++            value={sourceId ?? ''}
++            onChange={(e) => useUiStore.getState().setFilters({ sourceId: e.target.value || null })}
++          >
++            <option value="">{t('All sources')}</option>
++            {openSources
++              .filter((source) => source.id !== 'gtadb')
++              .map((source) => (
++                <option key={source.id} value={`od:${source.id}`}>
++                  {source.name} ({formatNumber(source.markers)})
++                </option>
++              ))}
++            {sources.map((source) => (
++              <option key={source.id} value={source.id}>
++                {source.name} ({formatNumber(source.count)})
++              </option>
++            ))}
++          </select>
++        </label>
++      )}
 +      <label className="check-label">
 +        <input
 +          type="checkbox"
@@ -532,8 +731,17 @@ index 9409bdd..c8deac1 100644
 +        />
 +        {t('Hide found')}
 +      </label>
++      <label className="check-label">
++        <input type="checkbox" checked={showEmpty} onChange={(e) => void setShowEmpty(e.target.checked)} />
++        {t('Show empty categories')}
++        {!showEmpty && hiddenEmpty > 0 ? <small> ({hiddenEmpty})</small> : null}
++      </label>
++      <button className="button import-open" onClick={() => useImportStore.getState().openDialog()}>
++        <FileUp size={17} />
++        {t('Import markers (JSON, GeoJSON, CSV)')}
++      </button>
 +      <p className="help-text">
-+        {t('Weapons, vehicles and collectibles are your own markers: tap “Add marker”, pick the type and tick “Found” when you have it.')}
++        {t('Collectibles, vehicles and activities come from open community data; fill gaps with your own markers (“Add marker”) or an imported file. Tick “Found” in a marker’s details to track your progress.')}
 +      </p>
 +    </div>
 +  );
@@ -578,10 +786,10 @@ index 08e6e8b..8d74144 100644
        </div>
 diff --git a/src/app/android.ts b/src/app/android.ts
 new file mode 100644
-index 0000000..323b891
+index 0000000..9a11af4
 --- /dev/null
 +++ b/src/app/android.ts
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,50 @@
 +/** Bridge to the Leonida Map Android shell (window.AtlasAndroid), when present. */
 +interface AtlasAndroidBridge {
 +  saveFile?: (name: string, base64: string) => void;
@@ -591,7 +799,6 @@ index 0000000..323b891
 +  isAutoUpdate?: () => boolean;
 +  setAutoUpdate?: (enabled: boolean) => void;
 +  checkForUpdates?: () => void;
-+  openIgn?: () => void;
 +}
 +
 +function bridge(): AtlasAndroidBridge | undefined {
@@ -633,20 +840,11 @@ index 0000000..323b891
 +    check: () => b.checkForUpdates?.(),
 +  };
 +}
-+
-+/** The Android app can show IGN's online map (weapons, vehicles, collectibles) in its own view. */
-+export function canOpenIgn(): boolean {
-+  return typeof bridge()?.openIgn === 'function';
-+}
-+
-+export function openIgn(): void {
-+  bridge()?.openIgn?.();
-+}
 diff --git a/src/app/atlas.css b/src/app/atlas.css
-index bd21130..b13aac7 100644
+index bd21130..2da8d24 100644
 --- a/src/app/atlas.css
 +++ b/src/app/atlas.css
-@@ -1085,3 +1085,191 @@ h3 {
+@@ -1085,3 +1085,312 @@ h3 {
    font-size: 1.6rem;
    letter-spacing: 0.12em;
  }
@@ -838,6 +1036,127 @@ index bd21130..b13aac7 100644
 +.found-toggle.selected {
 +  color: #2ecc71;
 +}
++
++/* ── Open data, import & export (Android build) ── */
++.type-chip.is-empty {
++  opacity: 0.55;
++  border-style: dashed;
++}
++.empty-type-hint {
++  margin: 8px 0;
++  padding: 10px 12px;
++  border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
++  border-radius: 10px;
++  background: rgba(255, 255, 255, 0.04);
++}
++.empty-type-hint p {
++  margin: 0 0 8px;
++}
++.source-filter {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 10px;
++  margin: 8px 0;
++}
++.source-filter select {
++  max-width: 62%;
++}
++.import-open {
++  width: 100%;
++  margin-top: 8px;
++}
++.import-mapping {
++  margin-top: 12px;
++  padding-top: 12px;
++  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.16));
++}
++.import-mapping h3 {
++  margin: 0;
++  overflow-wrap: anywhere;
++}
++.import-mapping details {
++  margin: 10px 0;
++}
++.import-mapping summary {
++  padding: 8px 0;
++  font-weight: 600;
++  cursor: pointer;
++}
++.import-row {
++  display: grid;
++  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
++  align-items: center;
++  gap: 8px;
++  margin: 6px 0;
++}
++.import-row > span {
++  overflow-wrap: anywhere;
++}
++.import-row select,
++.import-row input {
++  width: 100%;
++  min-width: 0;
++  min-height: 40px;
++}
++.import-coordinates {
++  display: grid;
++  grid-template-columns: 120px minmax(0, 1fr);
++  gap: 12px;
++  align-items: start;
++}
++.import-preview {
++  width: 120px;
++  height: 152px;
++  border-radius: 8px;
++  border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
++}
++.import-source {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 6px;
++  padding: 8px 0;
++  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.1));
++}
++.import-source > div:first-child {
++  flex: 1 1 0;
++  min-width: 0;
++}
++.import-source small {
++  display: block;
++  opacity: 0.75;
++  overflow-wrap: anywhere;
++}
++.import-source .delete-confirm {
++  flex-basis: 100%;
++}
++.import-source label.icon-button {
++  position: relative;
++  cursor: pointer;
++}
++.icon-input {
++  width: 54px;
++  text-align: center;
++}
++.import-meta summary {
++  cursor: pointer;
++  padding: 6px 0;
++}
++.source-list {
++  margin: 8px 0 0;
++  padding: 0;
++  list-style: none;
++}
++.source-list li {
++  padding: 8px 0;
++  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.1));
++  overflow-wrap: anywhere;
++}
++.source-list small {
++  display: block;
++  opacity: 0.75;
++}
 diff --git a/src/data/catalogue.ts b/src/data/catalogue.ts
 index 11d7b47..2258d2e 100644
 --- a/src/data/catalogue.ts
@@ -905,6 +1224,124 @@ index 11d7b47..2258d2e 100644
 +    found: marker.found === true,
    };
  }
+diff --git a/src/data/open-data.ts b/src/data/open-data.ts
+new file mode 100644
+index 0000000..ae39483
+--- /dev/null
++++ b/src/data/open-data.ts
+@@ -0,0 +1,112 @@
++/**
++ * Bundled open-data markers (collectibles, vehicles, stunts, activities …).
++ *
++ * The file is produced by `node tools/sync-open-data.mjs` in the Leonida Map repository: it
++ * merges the freely licensed community datasets into one schema in game coordinates and
++ * removes duplicates. This module only turns its compact rows into atlas places.
++ */
++import { create } from 'zustand';
++import type { Place } from '../domain/types';
++import { isKnownPoiId, POI_TYPES } from '../domain/poi';
++import { getLanguage } from '../i18n';
++
++export interface OpenDataSource {
++  id: string;
++  name: string;
++  url: string;
++  license: string;
++  licenseUrl: string;
++  attribution: string;
++  markers: number;
++}
++
++interface OpenDataFile {
++  format: 'leonida-open-markers';
++  version: number;
++  generatedAt: string;
++  sources: OpenDataSource[];
++  fields: string[];
++  markers: unknown[][];
++}
++
++export const OPEN_PLACE_PREFIX = 'od:';
++
++/** Sources and build date of the bundled dataset, for the licence overview and the source filter. */
++export const useOpenDataStore = create<{ sources: OpenDataSource[]; generatedAt: string; count: number }>(
++  () => ({ sources: [], generatedAt: '', count: 0 }),
++);
++
++const KNOWN = new Set(POI_TYPES.map((type) => type.id));
++
++function text(value: unknown): string {
++  return typeof value === 'string' ? value : '';
++}
++
++export function openDataFromFile(input: unknown): Place[] {
++  const file = input as Partial<OpenDataFile> | null;
++  if (!file || file.format !== 'leonida-open-markers' || !Array.isArray(file.markers) || !Array.isArray(file.sources))
++    throw new Error('The bundled open-data file is invalid.');
++  const german = getLanguage() === 'de';
++  const index = new Map((file.fields ?? []).map((name, position) => [name, position]));
++  const at = (row: unknown[], name: string) => row[index.get(name) ?? -1];
++  const sources = file.sources;
++  const places: Place[] = [];
++  for (const row of file.markers) {
++    const key = text(at(row, 'stableKey'));
++    const category = text(at(row, 'category'));
++    const x = at(row, 'x');
++    const y = at(row, 'y');
++    if (!key || typeof x !== 'number' || typeof y !== 'number') continue;
++    if (!KNOWN.has(category) && !isKnownPoiId(category)) continue;
++    const from = (Array.isArray(at(row, 'sources')) ? (at(row, 'sources') as number[]) : [])
++      .map((position) => sources[position])
++      .filter((source): source is OpenDataSource => source !== undefined);
++    const pick = (english: string, translated: string) =>
++      (german && text(at(row, translated))) || text(at(row, english));
++    const sub = pick('subcategory', 'subcategoryDe');
++    const aliases = at(row, 'aliases');
++    places.push({
++      id: `${OPEN_PLACE_PREFIX}${key}`,
++      title: pick('title', 'titleDe') || sub || category,
++      description: pick('description', 'descriptionDe'),
++      category: 'landmark',
++      position: { x, y },
++      layerId: 'open',
++      tags: [...(sub ? [sub] : []), ...from.map((source) => source.name)],
++      region: '',
++      source: {
++        title: from.map((source) => `${source.name} · ${source.license}`).join(' + '),
++        url: from[0]?.url ?? '',
++        license: from[0]?.license,
++      },
++      evidence: 'approximate',
++      poi: [category],
++      ...(sub ? { sub } : {}),
++      sourceId: `${OPEN_PLACE_PREFIX}${from[0]?.id ?? ''}`,
++      sourceIds: from.map((source) => `${OPEN_PLACE_PREFIX}${source.id}`),
++      ...(Array.isArray(aliases) && aliases.length
++        ? { aliasIds: aliases.filter((alias) => typeof alias === 'string').map((alias) => `${OPEN_PLACE_PREFIX}${alias}`) }
++        : {}),
++    });
++  }
++  useOpenDataStore.setState({
++    sources: sources.filter((source) => source.markers > 0),
++    generatedAt: text(file.generatedAt),
++    count: places.length,
++  });
++  return places;
++}
++
++let request: Promise<Place[]> | undefined;
++
++/** Optional layer: a missing or broken file leaves the catalogue itself untouched. */
++export function loadOpenData(): Promise<Place[]> {
++  if (!request) {
++    const base = import.meta.env.BASE_URL ?? '/';
++    const root = base.endsWith('/') ? base : `${base}/`;
++    request = fetch(`${root}assets/open-data/markers.json`)
++      .then(async (response) => (response.ok ? openDataFromFile(await response.json()) : []))
++      .catch((): Place[] => []);
++  }
++  return request;
++}
 diff --git a/src/db/backup.ts b/src/db/backup.ts
 index ee96d6b..437c07d 100644
 --- a/src/db/backup.ts
@@ -939,25 +1376,46 @@ index ee96d6b..437c07d 100644
      updatedAt: timestamp(
        item.updatedAt === undefined && legacyTime ? createdAt : item.updatedAt,
 diff --git a/src/domain/filter.ts b/src/domain/filter.ts
-index 5310c91..380bcec 100644
+index 5310c91..4d1b257 100644
 --- a/src/domain/filter.ts
 +++ b/src/domain/filter.ts
-@@ -28,6 +28,9 @@ export function filterPlaces(
+@@ -1,4 +1,5 @@
+ import type { Collection, Filters, Place, PlaceNote } from './types';
++import { ON_DEMAND_TYPES } from './poi';
+ 
+ export function normalizeSearch(text: string): string {
+   return text
+@@ -28,6 +29,24 @@ export function filterPlaces(
      if (filters.personalOnly && place.evidence !== 'personal') return false;
      if (filters.evidence !== 'all' && filters.evidence !== place.evidence) return false;
      if (members && !members.has(place.id)) return false;
 +    const types = filters.types ?? [];
 +    if (types.length && !place.poi?.some((type) => types.includes(type))) return false;
++    // Mass data (thousands of vehicle spawn points) stays off the map until asked for.
++    if (
++      place.poi?.length &&
++      place.poi.every((type) => ON_DEMAND_TYPES.has(type) && !types.includes(type)) &&
++      !terms.length &&
++      !filters.sourceId
++    )
++      return false;
++    if (filters.sub && place.sub !== filters.sub) return false;
 +    if (filters.hideFound && place.found) return false;
++    if (
++      filters.sourceId &&
++      place.sourceId !== filters.sourceId &&
++      !place.sourceIds?.includes(filters.sourceId)
++    )
++      return false;
      if (!terms.length) return true;
      const haystack = normalizeSearch(
        [
 diff --git a/src/domain/poi.ts b/src/domain/poi.ts
 new file mode 100644
-index 0000000..babc4d1
+index 0000000..6331241
 --- /dev/null
 +++ b/src/domain/poi.ts
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,311 @@
 +/**
 + * Point-of-interest types: derived from GTADB tags for catalogue places, and chosen by the
 + * player for personal markers ("collect" kinds: weapons, vehicles, collectibles …).
@@ -965,7 +1423,17 @@ index 0000000..babc4d1
 + */
 +import type { Place } from './types';
 +
-+export type PoiGroup = 'collect' | 'services' | 'shops' | 'travel' | 'sights';
++export type PoiGroup =
++  | 'collect'
++  | 'vehicles'
++  | 'stunts'
++  | 'activity'
++  | 'heist'
++  | 'services'
++  | 'shops'
++  | 'travel'
++  | 'sights'
++  | 'custom';
 +
 +export interface PoiType {
 +  id: string;
@@ -977,38 +1445,178 @@ index 0000000..babc4d1
 +  tags?: readonly string[];
 +  /** Personal marker kind the player can choose in the marker editor. */
 +  personal?: boolean;
++  /** 100 % completion numbers (GTA6Maps open dataset, CC BY 4.0): needed / exist in the game. */
++  goal?: { required: number; total: number };
++  /** Created by the player or by an import; names are shown as typed, not translated. */
++  custom?: boolean;
++  /** Too many points for the overview: only shown while its own filter chip is active. */
++  onDemand?: boolean;
 +}
 +
 +export const POI_GROUPS: { id: PoiGroup; name: string }[] = [
 +  { id: 'collect', name: 'Collect & find' },
++  { id: 'custom', name: 'My categories' },
++  { id: 'vehicles', name: 'Vehicles' },
++  { id: 'stunts', name: 'Stunts & races' },
++  { id: 'activity', name: 'Activities & events' },
++  { id: 'heist', name: 'Robberies & money' },
 +  { id: 'services', name: 'Services' },
 +  { id: 'shops', name: 'Shops & food' },
 +  { id: 'travel', name: 'Travel' },
 +  { id: 'sights', name: 'Sights' },
 +];
 +
++const c = (
++  id: string,
++  name: string,
++  group: PoiGroup,
++  icon: string,
++  goal?: [number, number],
++): PoiType => ({
++  id,
++  name,
++  group,
++  icon,
++  personal: true,
++  ...(goal ? { goal: { required: goal[0], total: goal[1] } } : {}),
++});
++
 +export const POI_TYPES: readonly PoiType[] = [
-+  // Things the player collects. Locations come from the player's own markers.
-+  { id: 'weapon', name: 'Weapons', group: 'collect', icon: '🔫', personal: true },
-+  { id: 'vehicle', name: 'Vehicles', group: 'collect', icon: '🚗', personal: true },
-+  { id: 'collectible', name: 'Collectibles', group: 'collect', icon: '⭐', personal: true },
-+  { id: 'animal', name: 'Animals', group: 'collect', icon: '🐊', personal: true },
-+  { id: 'stunt', name: 'Stunt jumps', group: 'collect', icon: '🏍️', personal: true },
-+  { id: 'easter-egg', name: 'Easter eggs', group: 'collect', icon: '🥚', personal: true },
-+  { id: 'mission', name: 'Missions & activities', group: 'collect', icon: '❗', personal: true },
-+  { id: 'money', name: 'Money & loot', group: 'collect', icon: '💰', personal: true },
++  // Things the player collects. Locations: bundled open data, imports and own markers.
++  c('weapon', 'Weapons', 'collect', '🔫'),
++  c('card', 'Collectible cards', 'collect', '🃏'),
++  c('flamingo', 'Cocaine flamingos', 'collect', '🦩', [100, 125]),
++  c('package', 'Hidden packages', 'collect', '📦'),
++  c('loot', 'Yellow loot boxes', 'collect', '🟨'),
++  c('scoop', 'SCOOP containers', 'collect', '🧰'),
++  c('meteorite', 'Meteorites', 'collect', '☄️'),
++  c('treasure', 'Treasures & doubloons', 'collect', '🪙'),
++  c('watch', 'Luxury watches', 'collect', '⌚'),
++  c('waink', 'WAiNK scans', 'collect', '📸', [100, 100]),
++  c('magazine', 'Magazines, books & comics', 'collect', '📚', [30, 30]),
++  c('streetart', 'Street art & murals', 'collect', '🎨'),
++  c('underwater', 'Underwater discoveries', 'collect', '🤿', [33, 33]),
++  c('bottle', 'Messages in bottles', 'collect', '✉️'),
++  c('playlist', 'Unique playlists', 'collect', '🎵'),
++  c('bookswap', 'Book swaps', 'collect', '📖'),
++  c('clothing-pickup', 'Clothing pickups', 'collect', '🧢'),
++  c('meditation', 'Meditation spots', 'collect', '🧘', [15, 15]),
++  c('collectible', 'Other collectibles', 'collect', '⭐'),
++  c('money', 'Money & loot', 'collect', '💰'),
 +  { id: 'safe', name: 'Safes & codes', group: 'collect', icon: '🔐' },
++  // Vehicles.
++  c('vehicle', 'Special vehicles', 'vehicles', '🚗'),
++  {
++    id: 'vehicle-spawn',
++    name: 'Vehicle spawn points',
++    group: 'vehicles',
++    icon: '🚙',
++    onDemand: true,
++  },
++  // Stunts and races.
++  c('stunt', 'Stunt jumps', 'stunts', '🏍️', [130, 130]),
++  c('bridge', 'Under the bridge', 'stunts', '🌉'),
++  c('knife', 'Knife flights', 'stunts', '🛩️'),
++  c('basejump', 'BASE jumps & parachuting', 'stunts', '🪂'),
++  c('flyover', 'Flyover challenges', 'stunts', '🏙️'),
++  c('race', 'Races & car meets', 'stunts', '🏎️'),
++  c('hoop', 'Basketball hoops', 'stunts', '🏀', [90, 90]),
++  // Activities and events.
++  c('event', 'Random events', 'activity', '🎲'),
++  c('mission', 'Missions & contacts', 'activity', '❗'),
++  c('easter-egg', 'Easter eggs', 'activity', '🥚'),
++  c('animal', 'Animals & hunting', 'activity', '🐊'),
++  c('fishing', 'Fishing spots', 'activity', '🎣'),
++  c('arcade', 'Arcade, pool & mini golf', 'activity', '🕹️'),
++  c('range', 'Shooting ranges', 'activity', '🏹'),
++  c('gang', 'Gang operations', 'activity', '💀', [39, 39]),
++  c('kittylab', 'Kitty Litter labs', 'activity', '🧪'),
++  // Places to rob (GTADB catalogue).
++  {
++    id: 'bank',
++    name: 'Banks',
++    group: 'heist',
++    icon: '🏦',
++    tags: ['#bank'],
++    goal: { required: 22, total: 22 },
++  },
++  {
++    id: 'loans',
++    name: 'Payday loans',
++    group: 'heist',
++    icon: '💸',
++    tags: ['#loans'],
++    goal: { required: 7, total: 7 },
++  },
++  { id: 'jewels', name: 'Jewelers', group: 'heist', icon: '💎', tags: ['#jewels'] },
++  { id: 'pawn', name: 'Pawn shops', group: 'heist', icon: '🪙', tags: ['#pawn'] },
++  {
++    id: 'convenience',
++    name: 'Convenience stores',
++    group: 'heist',
++    icon: '🏪',
++    tags: ['#convenience'],
++    goal: { required: 50, total: 50 },
++  },
++  { id: 'atm', name: 'ATMs', group: 'heist', icon: '🏧' },
 +  // Services from the GTADB catalogue.
-+  { id: 'ammunation', name: 'Ammu-Nation', group: 'services', icon: '🎯', tags: ['#guns'] },
++  { id: 'ammunation', name: 'Ammu-Nation', group: 'services', icon: '🎯', tags: ['#guns', '#gunrange'] },
 +  { id: 'modshop', name: 'Mod shops', group: 'services', icon: '🔧', tags: ['#modshop'] },
++  {
++    id: 'paynspray',
++    name: "Pay 'n' Spray",
++    group: 'services',
++    icon: '🎨',
++    tags: ['#paynspray', "#pay'n'spray"],
++  },
++  { id: 'garage', name: 'Garages', group: 'services', icon: '🅿️', tags: ['#garage'] },
++  { id: 'carwash', name: 'Car washes', group: 'services', icon: '🧽', tags: ['#carwash'] },
 +  { id: 'safehouse', name: 'Safehouses', group: 'services', icon: '🏠', tags: ['#safehouse'] },
 +  { id: 'gas', name: 'Gas stations', group: 'services', icon: '⛽', tags: ['#gas'] },
-+  { id: 'police', name: 'Police', group: 'services', icon: '🚓', tags: ['#police'] },
++  { id: 'police', name: 'Police', group: 'services', icon: '🚓', tags: ['#police', '#jail'] },
++  { id: 'hospital', name: 'Hospitals', group: 'services', icon: '🏥', tags: ['#hospital', '#pharmacy'] },
 +  { id: 'hotel', name: 'Hotels', group: 'services', icon: '🏨', tags: ['hotel'] },
++  { id: 'charger', name: 'EV chargers', group: 'services', icon: '🔌' },
++  { id: 'helipad', name: 'Helipads', group: 'services', icon: '🚁' },
 +  // Shops and food.
-+  { id: 'food', name: 'Food', group: 'shops', icon: '🍔', tags: ['#food', 'restaurant'] },
-+  { id: 'bar', name: 'Bars', group: 'shops', icon: '🍸', tags: ['#bar'] },
-+  { id: 'clothing', name: 'Clothing', group: 'shops', icon: '👕', tags: ['#clothes', '#shoes'] },
++  {
++    id: 'food',
++    name: 'Food',
++    group: 'shops',
++    icon: '🍔',
++    tags: [
++      '#food',
++      'food',
++      'restaurant',
++      '#fastfood',
++      'fastfood',
++      '#streetfood',
++      '#deli',
++      '#ice',
++      '#juice',
++      '#drinks',
++      '#drivethru',
++    ],
++  },
++  { id: 'bar', name: 'Bars', group: 'shops', icon: '🍸', tags: ['#bar', '#nightclub', '#stripclub'] },
++  { id: 'liquor', name: 'Liquor stores', group: 'shops', icon: '🍾', tags: ['#liquor', '#beer'] },
++  {
++    id: 'clothing',
++    name: 'Clothing',
++    group: 'shops',
++    icon: '👕',
++    tags: [
++      '#clothes',
++      'clothes',
++      '#clothing',
++      '#shoes',
++      '#casual',
++      '#formal',
++      '#sportswear',
++      '#streetwear',
++      '#thrift',
++    ],
++  },
 +  { id: 'barber', name: 'Barbers', group: 'shops', icon: '💈', tags: ['#hair'] },
 +  { id: 'tattoo', name: 'Tattoo parlors', group: 'shops', icon: '🖋️', tags: ['#tattoos'] },
 +  {
@@ -1016,10 +1624,10 @@ index 0000000..babc4d1
 +    name: 'Stores',
 +    group: 'shops',
 +    icon: '🛒',
-+    tags: ['#supermarket', '#electronics', '#vendor'],
++    tags: ['#supermarket', 'supermarket', '#electronics', '#vendor', '#souvenirs', '#bargain', '#bikeshop'],
 +  },
 +  // Getting around.
-+  { id: 'airport', name: 'Airports', group: 'travel', icon: '✈️', tags: ['#airport'] },
++  { id: 'airport', name: 'Airports', group: 'travel', icon: '✈️', tags: ['#airport', '#airbase'] },
 +  { id: 'marina', name: 'Marinas', group: 'travel', icon: '⚓', tags: ['#marina'] },
 +  {
 +    id: 'transit',
@@ -1037,8 +1645,14 @@ index 0000000..babc4d1
 +    icon: '🗿',
 +    tags: ['landmark', '#landmark', '#sculpture'],
 +  },
-+  { id: 'curiosity', name: 'Curiosities', group: 'sights', icon: '🔍', tags: ['#curiosity'] },
-+  { id: 'leisure', name: 'Leisure & sport', group: 'sights', icon: '🎾', tags: ['leisure', '#tennis'] },
++  { id: 'curiosity', name: 'Curiosities', group: 'sights', icon: '🔍', tags: ['#curiosity', '#curiosities'] },
++  {
++    id: 'leisure',
++    name: 'Leisure & sport',
++    group: 'sights',
++    icon: '🎾',
++    tags: ['leisure', '#tennis', '#golf', '#volleyball', '#gym'],
++  },
 +];
 +
 +export const PERSONAL_KINDS = POI_TYPES.filter((type) => type.personal);
@@ -1047,12 +1661,54 @@ index 0000000..babc4d1
 +for (const type of POI_TYPES)
 +  for (const tag of type.tags ?? []) BY_TAG.set(tag, [...(BY_TAG.get(tag) ?? []), type.id]);
 +
++/** Player-defined categories (imports, own markers). Ids always start with "c-". */
++export const CUSTOM_KIND = /^c-[a-z0-9][a-z0-9-]{0,39}$/;
++let customTypes: PoiType[] = [];
++let customById = new Map<string, PoiType>();
++
++export function setCustomPoiTypes(list: { id: string; name: string; icon: string }[]): void {
++  customTypes = list
++    .filter((item) => CUSTOM_KIND.test(item.id))
++    .map((item) => ({
++      id: item.id,
++      name: item.name,
++      icon: item.icon || '📍',
++      group: 'custom',
++      personal: true,
++      custom: true,
++    }));
++  customById = new Map(customTypes.map((type) => [type.id, type]));
++}
++
++/** Built-in types followed by the player's own categories. */
++export function allPoiTypes(): readonly PoiType[] {
++  return customTypes.length ? [...POI_TYPES, ...customTypes] : POI_TYPES;
++}
++
++/** Kinds offered for personal markers: built-in collect kinds plus own categories. */
++export function personalKinds(): readonly PoiType[] {
++  return customTypes.length ? [...PERSONAL_KINDS, ...customTypes] : PERSONAL_KINDS;
++}
++
 +export function poiType(id: string | undefined): PoiType | undefined {
-+  return id ? BY_ID.get(id) : undefined;
++  if (!id) return undefined;
++  const known = BY_ID.get(id) ?? customById.get(id);
++  if (known) return known;
++  // A category from a backup or import that no longer exists still gets a usable label.
++  return CUSTOM_KIND.test(id)
++    ? { id, name: id.slice(2), icon: '📍', group: 'custom', personal: true, custom: true }
++    : undefined;
 +}
 +
 +export function isPersonalKind(value: unknown): value is string {
-+  return typeof value === 'string' && BY_ID.get(value)?.personal === true;
++  return (
++    typeof value === 'string' && (BY_ID.get(value)?.personal === true || CUSTOM_KIND.test(value))
++  );
++}
++
++/** Any id a place may carry as its type: built-in or own category. */
++export function isKnownPoiId(value: unknown): boolean {
++  return typeof value === 'string' && (BY_ID.has(value) || CUSTOM_KIND.test(value));
 +}
 +
 +/** POI type ids for a catalogue place, from its GTADB tags. */
@@ -1062,26 +1718,41 @@ index 0000000..babc4d1
 +  return [...ids];
 +}
 +
++/** Types that only appear on the map while their own chip is active. */
++export const ON_DEMAND_TYPES: ReadonlySet<string> = new Set(
++  POI_TYPES.filter((type) => type.onDemand).map((type) => type.id),
++);
++
 +/** Glyph for a single place on the map, or undefined to keep the layer's default glyph. */
 +export function poiIcon(place: Place): string | undefined {
 +  return poiType(place.poi?.[0])?.icon;
 +}
 diff --git a/src/domain/types.ts b/src/domain/types.ts
-index 33ecb1c..4a7a9ba 100644
+index 33ecb1c..97315cb 100644
 --- a/src/domain/types.ts
 +++ b/src/domain/types.ts
-@@ -26,6 +26,10 @@ export interface Place {
+@@ -26,6 +26,20 @@ export interface Place {
    evidence: "approximate" | "uncertain" | "personal";
    /** Spoiler data from a pinned community dataset; never included in search text. */
    safe?: SafeInfo;
 +  /** Point-of-interest type ids (see domain/poi.ts). */
 +  poi?: string[];
-+  /** Personal markers: the player marked this as found/done. */
++  /** The player marked this as found/done (personal markers, imports, catalogue places). */
 +  found?: boolean;
++  /** Data source id: an import source, or `od:<source>` for bundled open data. */
++  sourceId?: string;
++  /** Bundled open data: every source that lists this marker. */
++  sourceIds?: string[];
++  /** Subcategory inside its type (card set, vehicle model, shop kind …). */
++  sub?: string;
++  /** Other stable ids of the same marker (merged sources); a found tick under any counts. */
++  aliasIds?: string[];
++  /** Imported markers: remaining source columns for the detail view. */
++  meta?: Record<string, string>;
  }
  export interface PersonalMarker {
    id: string;
-@@ -34,6 +38,10 @@ export interface PersonalMarker {
+@@ -34,6 +48,10 @@ export interface PersonalMarker {
    category: Category;
    position: Position;
    icon: "pin" | "star" | "flag";
@@ -1092,31 +1763,44 @@ index 33ecb1c..4a7a9ba 100644
    createdAt: string;
    updatedAt: string;
  }
-@@ -92,6 +100,10 @@ export interface Filters {
+@@ -92,6 +110,14 @@ export interface Filters {
    personalOnly: boolean;
    evidence: "all" | "approximate" | "uncertain";
    collectionId: string | null;
 +  /** Point-of-interest types to show; empty = all. */
 +  types?: string[];
-+  /** Hide personal markers that are marked as found. */
++  /** Hide places that are marked as found. */
 +  hideFound?: boolean;
++  /** Only markers of one data source (bundled open data or an import). */
++  sourceId?: string | null;
++  /** Only one subcategory of the active type. */
++  sub?: string | null;
  }
  export const DEFAULT_PREFERENCES: Preferences = {
    reducedMotion: false,
 diff --git a/src/features/editor/MarkerEditor.tsx b/src/features/editor/MarkerEditor.tsx
-index 2a942a9..ad17510 100644
+index 2a942a9..a8e04e3 100644
 --- a/src/features/editor/MarkerEditor.tsx
 +++ b/src/features/editor/MarkerEditor.tsx
-@@ -5,6 +5,8 @@ import { markerToPlace } from '../../data/catalogue';
+@@ -5,6 +5,9 @@ import { markerToPlace } from '../../data/catalogue';
  import { saveLocal, useMapStore, useUiStore, useUserStore } from '../../stores/atlas';
  import { Modal } from '../../app/Modal';
  import { CATEGORIES } from '../../app/Sidebar';
 +import { t } from '../../i18n';
-+import { PERSONAL_KINDS } from '../../domain/poi';
++import { personalKinds } from '../../domain/poi';
++import { useImportStore } from '../../imports/store';
  
  export default function MarkerEditor({
    position,
-@@ -21,6 +23,11 @@ export default function MarkerEditor({
+@@ -15,12 +18,19 @@ export default function MarkerEditor({
+ }) {
+   const selectedId = useMapStore((s) => s.selectedId);
+   const mode = useMapStore((s) => s.editorMode);
++  // Own categories are offered as kinds; subscribe so new ones appear immediately.
++  useImportStore((s) => s.categories);
+   const existing = useUserStore((s) => s.markers.find((marker) => marker.id === selectedId));
+   const [marker] = useState(mode === 'create' ? undefined : existing);
+   const [title, setTitle] = useState(marker?.title ?? '');
    const [description, setDescription] = useState(marker?.description ?? '');
    const [category, setCategory] = useState<Category>(marker?.category ?? 'personal');
    const [icon, setIcon] = useState<PersonalMarker['icon']>(marker?.icon ?? 'pin');
@@ -1128,7 +1812,7 @@ index 2a942a9..ad17510 100644
    const [x, setX] = useState(String(position?.x ?? marker?.position.x ?? 0));
    const [y, setY] = useState(String(position?.y ?? marker?.position.y ?? 0));
    const [error, setError] = useState('');
-@@ -42,7 +49,7 @@ export default function MarkerEditor({
+@@ -42,7 +52,7 @@ export default function MarkerEditor({
        coords.y < -8000 ||
        coords.y > 12000
      ) {
@@ -1137,7 +1821,7 @@ index 2a942a9..ad17510 100644
        return;
      }
      const now = new Date().toISOString();
-@@ -52,6 +59,8 @@ export default function MarkerEditor({
+@@ -52,6 +62,8 @@ export default function MarkerEditor({
        description: description.trim(),
        category,
        icon,
@@ -1146,7 +1830,7 @@ index 2a942a9..ad17510 100644
        position: coords,
        createdAt: marker?.createdAt ?? now,
        updatedAt: now,
-@@ -68,14 +77,15 @@ export default function MarkerEditor({
+@@ -68,14 +80,15 @@ export default function MarkerEditor({
      });
      setBusy(false);
      if (ok) {
@@ -1164,7 +1848,7 @@ index 2a942a9..ad17510 100644
        );
    }
    async function remove() {
-@@ -98,13 +108,13 @@ export default function MarkerEditor({
+@@ -98,13 +111,13 @@ export default function MarkerEditor({
        setDeleting(false);
        setError(
          conflict
@@ -1181,7 +1865,7 @@ index 2a942a9..ad17510 100644
        <form
          className="editor-form"
          onSubmit={(e) => {
-@@ -113,9 +123,9 @@ export default function MarkerEditor({
+@@ -113,9 +126,9 @@ export default function MarkerEditor({
          }}
        >
          <p className="panel-intro">
@@ -1193,7 +1877,7 @@ index 2a942a9..ad17510 100644
          <input
            id="marker-title"
            value={title}
-@@ -124,7 +134,7 @@ export default function MarkerEditor({
+@@ -124,7 +137,7 @@ export default function MarkerEditor({
            onChange={(e) => setTitle(e.target.value)}
            autoFocus
          />
@@ -1202,7 +1886,7 @@ index 2a942a9..ad17510 100644
          <textarea
            id="marker-description"
            value={description}
-@@ -132,9 +142,37 @@ export default function MarkerEditor({
+@@ -132,9 +145,37 @@ export default function MarkerEditor({
            rows={3}
            onChange={(e) => setDescription(e.target.value)}
          />
@@ -1217,7 +1901,7 @@ index 2a942a9..ad17510 100644
 +          >
 +            📍 {t('Other')}
 +          </button>
-+          {PERSONAL_KINDS.map((type) => (
++          {personalKinds().map((type) => (
 +            <button
 +              key={type.id}
 +              type="button"
@@ -1241,7 +1925,7 @@ index 2a942a9..ad17510 100644
              <select
                id="marker-category"
                value={category}
-@@ -148,21 +186,21 @@ export default function MarkerEditor({
+@@ -148,21 +189,21 @@ export default function MarkerEditor({
              </select>
            </div>
            <div>
@@ -1268,7 +1952,7 @@ index 2a942a9..ad17510 100644
              <input
                id="marker-x"
                type="number"
-@@ -175,7 +213,7 @@ export default function MarkerEditor({
+@@ -175,7 +216,7 @@ export default function MarkerEditor({
              />
            </div>
            <div>
@@ -1277,7 +1961,7 @@ index 2a942a9..ad17510 100644
              <input
                id="marker-y"
                type="number"
-@@ -195,10 +233,10 @@ export default function MarkerEditor({
+@@ -195,10 +236,10 @@ export default function MarkerEditor({
          )}
          <div className="button-row">
            <button type="submit" className="button primary" disabled={busy}>
@@ -1290,7 +1974,7 @@ index 2a942a9..ad17510 100644
            </button>
          </div>
          {marker && !deleting && (
-@@ -208,14 +246,13 @@ export default function MarkerEditor({
+@@ -208,14 +249,13 @@ export default function MarkerEditor({
              disabled={busy}
              onClick={() => setDeleting(true)}
            >
@@ -1307,7 +1991,7 @@ index 2a942a9..ad17510 100644
              </p>
              <button
                type="button"
-@@ -223,7 +260,7 @@ export default function MarkerEditor({
+@@ -223,7 +263,7 @@ export default function MarkerEditor({
                disabled={busy}
                onClick={() => void remove()}
              >
@@ -1316,7 +2000,7 @@ index 2a942a9..ad17510 100644
              </button>
            </div>
          )}
-@@ -231,3 +268,19 @@ export default function MarkerEditor({
+@@ -231,3 +271,19 @@ export default function MarkerEditor({
      </Modal>
    );
  }
@@ -1805,10 +2489,10 @@ index 92ba956..a623622 100644
          </section>
        )}
 diff --git a/src/features/library/PlaceDetails.tsx b/src/features/library/PlaceDetails.tsx
-index 5e87694..84301bb 100644
+index 5e87694..2ef4177 100644
 --- a/src/features/library/PlaceDetails.tsx
 +++ b/src/features/library/PlaceDetails.tsx
-@@ -27,20 +27,26 @@ import {
+@@ -27,20 +27,27 @@ import {
  } from "./note-draft";
  import { getResearchForPlace } from "../street-leonida/leonida-research";
  import RegionalResearch from "./RegionalResearch";
@@ -1816,6 +2500,7 @@ index 5e87694..84301bb 100644
 +import { categoryLabel } from "../../app/Sidebar";
 +import { canShareNatively, shareNatively } from "../../app/android";
 +import { poiType } from "../../domain/poi";
++import { setFound, useImportStore } from "../../imports/store";
  
  function SafeCodes({ safe }: { safe: SafeInfo }) {
    // Mounted with key={place.id}, so the reveal resets whenever another place is selected.
@@ -1843,7 +2528,7 @@ index 5e87694..84301bb 100644
        </p>
        <button
          className="button"
-@@ -48,7 +54,7 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
+@@ -48,7 +55,7 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
          onClick={() => setShown((v) => !v)}
        >
          {shown ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -1852,7 +2537,7 @@ index 5e87694..84301bb 100644
        </button>
        {shown && (
          <>
-@@ -56,9 +62,9 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
+@@ -56,9 +63,9 @@ function SafeCodes({ safe }: { safe: SafeInfo }) {
              <code>{safe.code}</code>
            </p>
            {safe.altCodes.length > 0 && (
@@ -1864,7 +2549,7 @@ index 5e87694..84301bb 100644
          </>
        )}
      </section>
-@@ -139,6 +145,19 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -139,6 +146,19 @@ export default function PlaceDetails({ place }: { place: Place }) {
      );
    }
    async function share() {
@@ -1884,7 +2569,7 @@ index 5e87694..84301bb 100644
      const url = new URL(window.location.href);
      url.search = "";
      url.hash = "";
-@@ -151,14 +170,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -151,14 +171,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
      }
    }
    return (
@@ -1902,15 +2587,22 @@ index 5e87694..84301bb 100644
            onClick={() => useMapStore.getState().select(null)}
          >
            <X size={20} />
-@@ -171,12 +190,12 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -171,12 +191,18 @@ export default function PlaceDetails({ place }: { place: Place }) {
          </div>
          <p className="evidence-label">
            {isPersonal
 -            ? "Personal marker · on this device"
-+            ? t("Personal marker · on this device")
-             : !place.position
+-            : !place.position
 -              ? "No mapped position"
-+              ? t("No mapped position")
++            ? t("Personal marker · on this device")
++            : place.layerId === "open"
++              ? t("Open-data marker · position from community data")
++              : place.sourceId
++                ? t("Imported marker · {source}", {
++                    source: place.tags[0] ?? place.sourceId,
++                  })
++              : !place.position
++                ? t("No mapped position")
                : place.evidence === "uncertain"
 -                ? "Uncertain entry · approximate placement"
 -                : "Community placement · approximate"}
@@ -1919,25 +2611,35 @@ index 5e87694..84301bb 100644
          </p>
          <button
            disabled={!ready}
-@@ -186,33 +205,46 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -186,35 +212,73 @@ export default function PlaceDetails({ place }: { place: Place }) {
            }
          >
            <Star size={18} fill={favorite ? "currentColor" : "none"} />
 -          {favorite ? "Saved to favorites" : "Add to favorites"}
 +          {favorite ? t("Saved to favorites") : t("Add to favorites")}
          </button>
-+        {isPersonal && <FoundToggle placeId={place.id} />}
++        {isPersonal ? (
++          <FoundToggle placeId={place.id} />
++        ) : (
++          place.category !== "region" && (
++            <SharedFoundToggle placeId={place.id} aliasIds={place.aliasIds} />
++          )
++        )}
          {place.description && (
            <p className="description">{place.description}</p>
          )}
          {place.safe && <SafeCodes key={place.id} safe={place.safe} />}
          <dl className="place-meta">
-           <div>
+-          <div>
 -            <dt>Category</dt>
 -            <dd>{place.category}</dd>
-+            <dt>{t("Category")}</dt>
-+            <dd>{categoryLabel(place.category)}</dd>
-           </div>
+-          </div>
++          {place.layerId !== "open" && place.layerId !== "imported" && (
++            <div>
++              <dt>{t("Category")}</dt>
++              <dd>{categoryLabel(place.category)}</dd>
++            </div>
++          )}
 +          {place.poi && place.poi.length > 0 && (
 +            <div>
 +              <dt>{t("Type")}</dt>
@@ -1947,6 +2649,7 @@ index 5e87694..84301bb 100644
 +                  .filter((type) => type !== undefined)
 +                  .map((type) => `${type.icon} ${t(type.name)}`)
 +                  .join(" · ")}
++                {place.sub ? ` · ${place.sub}` : ""}
 +              </dd>
 +            </div>
 +          )}
@@ -1968,11 +2671,29 @@ index 5e87694..84301bb 100644
            )}
          </dl>
 -        {place.tags.length > 0 && (
-+        {!isPersonal && place.tags.length > 0 && (
++        {place.meta && Object.keys(place.meta).length > 0 && (
++          <details className="import-meta">
++            <summary>{t("Source data")}</summary>
++            <dl className="place-meta">
++              {Object.entries(place.meta).map(([key, value]) => (
++                <div key={key}>
++                  <dt>{key}</dt>
++                  <dd>{value}</dd>
++                </div>
++              ))}
++            </dl>
++          </details>
++        )}
++        {!isPersonal && !place.sourceId && place.layerId !== "open" && place.tags.length > 0 && (
            <p className="tags">{place.tags.join(" · ")}</p>
          )}
++        {place.sourceId && !place.source.url && (
++          <p className="tags">{place.source.title}</p>
++        )}
          {place.source.url && (
-@@ -228,14 +260,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
+           <a
+             className="source-link"
+@@ -228,14 +292,14 @@ export default function PlaceDetails({ place }: { place: Place }) {
          )}
          {research && <RegionalResearch region={research.region.slug} />}
          <section className="detail-section">
@@ -1989,7 +2710,7 @@ index 5e87694..84301bb 100644
              onChange={(e) => {
                const text = e.currentTarget.value;
                setDraft((current) => ({ ...current, text, dirty: true }));
-@@ -246,28 +278,27 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -246,28 +310,27 @@ export default function PlaceDetails({ place }: { place: Place }) {
              }}
            />
            <div className="row-between">
@@ -2023,7 +2744,7 @@ index 5e87694..84301bb 100644
                <button
                  className="text-button"
                  onClick={() => {
-@@ -280,13 +311,13 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -280,13 +343,13 @@ export default function PlaceDetails({ place }: { place: Place }) {
                    setNoteSaved(false);
                  }}
                >
@@ -2039,7 +2760,7 @@ index 5e87694..84301bb 100644
            <select
              id="place-collection"
              disabled={!ready || collections.length === 0}
-@@ -295,8 +326,8 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -295,8 +358,8 @@ export default function PlaceDetails({ place }: { place: Place }) {
            >
              <option value="">
                {collections.length
@@ -2050,7 +2771,7 @@ index 5e87694..84301bb 100644
              </option>
              {collections.map((c) => (
                <option key={c.id} value={c.id}>
-@@ -312,7 +343,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -312,7 +375,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
                  {c.name}
                  <button
                    className="icon-button"
@@ -2059,7 +2780,7 @@ index 5e87694..84301bb 100644
                    onClick={() =>
                      void saveLocal(() =>
                        atlasRepository.removeCollectionPlace(c.id, place.id),
-@@ -332,7 +363,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -332,7 +395,7 @@ export default function PlaceDetails({ place }: { place: Place }) {
                onClick={() => useUiStore.getState().setEditorOpen(true)}
              >
                <Pencil size={16} />
@@ -2068,7 +2789,7 @@ index 5e87694..84301bb 100644
              </button>
              <button
                className="button"
-@@ -343,15 +374,49 @@ export default function PlaceDetails({ place }: { place: Place }) {
+@@ -343,15 +406,75 @@ export default function PlaceDetails({ place }: { place: Place }) {
                }}
              >
                <Move size={16} />
@@ -2113,6 +2834,32 @@ index 5e87694..84301bb 100644
 +          ),
 +        );
 +        setBusy(false);
++      }}
++    >
++      <Check size={18} />
++      {found ? t("Found ✓") : t("Mark as found")}
++    </button>
++  );
++}
++
++/** "Found / done" for imported and catalogue places; stored by place id, independent of the data. */
++function SharedFoundToggle({
++  placeId,
++  aliasIds,
++}: {
++  placeId: string;
++  aliasIds?: string[];
++}) {
++  const found = useImportStore(
++    (s) => s.found.has(placeId) || aliasIds?.some((alias) => s.found.has(alias)) === true,
++  );
++  return (
++    <button
++      className={`button found-toggle ${found ? "selected" : ""}`}
++      onClick={() => {
++        // Un-ticking also clears ticks stored under an older key of the same marker.
++        if (found) for (const alias of aliasIds ?? []) void setFound(alias, false);
++        void setFound(placeId, !found);
 +      }}
 +    >
 +      <Check size={18} />
@@ -2221,26 +2968,47 @@ index fb5999d..0b81f1a 100644
              const source = RESEARCH_SOURCES[id]!;
              return (
 diff --git a/src/features/library/SavedPlaces.tsx b/src/features/library/SavedPlaces.tsx
-index 717a929..8d86f61 100644
+index 717a929..8bc79e9 100644
 --- a/src/features/library/SavedPlaces.tsx
 +++ b/src/features/library/SavedPlaces.tsx
-@@ -3,6 +3,8 @@ import { Bookmark, Check, Pencil, Plus, Star, Trash2 } from 'lucide-react';
+@@ -3,6 +3,11 @@ import { Bookmark, Check, Pencil, Plus, Star, Trash2 } from 'lucide-react';
  import { atlasRepository } from '../../db/repository';
  import { saveLocal, usePersistenceStore, useUiStore, useUserStore } from '../../stores/atlas';
  import type { Collection } from '../../domain/types';
 +import { t } from '../../i18n';
-+import { PERSONAL_KINDS } from '../../domain/poi';
++import { allPoiTypes } from '../../domain/poi';
++import { useImportStore } from '../../imports/store';
++import { useDomainStore } from '../../stores/atlas';
++import { formatNumber } from '../../i18n';
  
  export function SavedPlaces() {
    const collections = useUserStore((s) => s.collections);
-@@ -46,20 +48,49 @@ export function SavedPlaces() {
+@@ -46,20 +51,68 @@ export function SavedPlaces() {
        setEditing(null);
      }
    }
-+  const progress = PERSONAL_KINDS.map((type) => {
-+    const ofKind = markers.filter((m) => m.kind === type.id);
-+    return { type, total: ofKind.length, found: ofKind.filter((m) => m.found).length };
-+  }).filter((row) => row.total > 0);
++  const places = useDomainStore((s) => s.places);
++  const imported = useImportStore((s) => s.places);
++  const foundIds = useImportStore((s) => s.found);
++  useImportStore((s) => s.categories);
++  const totals = new Map<string, { total: number; found: number }>();
++  const count = (id: string, found: boolean) => {
++    const row = totals.get(id) ?? { total: 0, found: 0 };
++    row.total++;
++    if (found) row.found++;
++    totals.set(id, row);
++  };
++  for (const list of [places, imported])
++    for (const place of list) {
++      const isFound =
++        foundIds.has(place.id) || place.aliasIds?.some((alias) => foundIds.has(alias)) === true;
++      for (const id of place.poi ?? []) count(id, isFound);
++    }
++  for (const marker of markers) if (marker.kind) count(marker.kind, marker.found === true);
++  // Everything that can be ticked off: collect kinds with entries, and any type with a tick.
++  const progress = allPoiTypes()
++    .map((type) => ({ type, ...(totals.get(type.id) ?? { total: 0, found: 0 }) }))
++    .filter((row) => row.total > 0 && (row.type.personal || row.found > 0));
    return (
      <div className="library-view">
 +      {progress.length > 0 && (
@@ -2259,7 +3027,8 @@ index 717a929..8d86f61 100644
 +              <span aria-hidden="true">{type.icon}</span>
 +              <span className="progress-name">{t(type.name)}</span>
 +              <span className="progress-count">
-+                {found}/{total}
++                {found}/{formatNumber(total)}
++                {type.goal ? <small> · 100 %: {type.goal.required}</small> : null}
 +              </span>
 +              <span className="progress-bar" aria-hidden="true">
 +                <span style={{ width: `${Math.round((found / total) * 100)}%` }} />
@@ -2286,7 +3055,7 @@ index 717a929..8d86f61 100644
        </div>
        <form
          className="collection-form"
-@@ -69,19 +100,19 @@ export function SavedPlaces() {
+@@ -69,19 +122,19 @@ export function SavedPlaces() {
          }}
        >
          <label className="sr-only" htmlFor="collection-name">
@@ -2309,7 +3078,7 @@ index 717a929..8d86f61 100644
            disabled={!name.trim() || !ready}
          >
            {editing ? <Check size={18} /> : <Plus size={18} />}
-@@ -95,13 +126,12 @@ export function SavedPlaces() {
+@@ -95,13 +148,12 @@ export function SavedPlaces() {
              setName('');
            }}
          >
@@ -2325,7 +3094,7 @@ index 717a929..8d86f61 100644
          </p>
        )}
        {collections.map((c) => (
-@@ -110,12 +140,12 @@ export function SavedPlaces() {
+@@ -110,12 +162,12 @@ export function SavedPlaces() {
              <Bookmark size={17} />
              <span>
                {c.name}
@@ -2340,7 +3109,7 @@ index 717a929..8d86f61 100644
              onClick={() => {
                setEditing(c);
                setName(c.name);
-@@ -125,14 +155,14 @@ export function SavedPlaces() {
+@@ -125,14 +177,14 @@ export function SavedPlaces() {
            </button>
            <button
              className="icon-button danger"
@@ -2357,7 +3126,7 @@ index 717a929..8d86f61 100644
                <button
                  className="text-button danger"
                  onClick={async () => {
-@@ -143,10 +173,10 @@ export function SavedPlaces() {
+@@ -143,10 +195,10 @@ export function SavedPlaces() {
                    }
                  }}
                >
@@ -2371,15 +3140,18 @@ index 717a929..8d86f61 100644
              </div>
            )}
 diff --git a/src/features/library/SettingsDialog.tsx b/src/features/library/SettingsDialog.tsx
-index e5dc52f..86b4bce 100644
+index e5dc52f..37925ee 100644
 --- a/src/features/library/SettingsDialog.tsx
 +++ b/src/features/library/SettingsDialog.tsx
-@@ -2,30 +2,48 @@ import { useState } from 'react';
+@@ -2,30 +2,54 @@ import { useState } from 'react';
  import { atlasRepository } from '../../db/repository';
  import { saveLocal, usePersistenceStore, useUserStore } from '../../stores/atlas';
  import { Modal } from '../../app/Modal';
 +import { getLanguage, setLanguage, t, type Language } from '../../i18n';
 +import { androidUpdates } from '../../app/android';
++import { useOpenDataStore } from '../../data/open-data';
++import { useImportStore } from '../../imports/store';
++import { formatNumber } from '../../i18n';
  
  export default function SettingsDialog({ onClose }: { onClose: () => void }) {
    const preferences = useUserStore((s) => s.preferences);
@@ -2387,6 +3159,9 @@ index e5dc52f..86b4bce 100644
    const [storageMessage, setStorageMessage] = useState('');
 +  const [updates] = useState(androidUpdates);
 +  const [autoUpdate, setAutoUpdate] = useState(() => updates?.isAuto() ?? false);
++  const openSources = useOpenDataStore((s) => s.sources);
++  const openDataDate = useOpenDataStore((s) => s.generatedAt);
++  const importSources = useImportStore((s) => s.sources);
    return (
 -    <Modal title="Atlas settings" onClose={onClose}>
 +    <Modal title={t('Atlas settings')} onClose={onClose}>
@@ -2430,7 +3205,7 @@ index e5dc52f..86b4bce 100644
              },
            ] as const
          ).map((option) => (
-@@ -51,12 +69,40 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+@@ -51,12 +75,82 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
            </label>
          ))}
        </div>
@@ -2464,6 +3239,48 @@ index e5dc52f..86b4bce 100644
 +          )}
 +        </section>
 +      )}
++      <section className="detail-section">
++        <h3>{t('Data sources & licences')}</h3>
++        <p className="help-text">
++          {t('All map data comes from open community sources. Positions are community data, not official Rockstar material.')}
++          {openDataDate ? ` ${t('Data as of {date}.', { date: openDataDate })}` : ''}
++        </p>
++        <ul className="source-list">
++          {openSources.map((source) => (
++            <li key={source.id}>
++              <a href={source.url} target="_blank" rel="noreferrer">
++                {source.name}
++              </a>{' '}
++              · {source.license} · {t('{count} markers', { count: formatNumber(source.markers) })}
++              <small>{source.attribution}</small>
++            </li>
++          ))}
++          <li>
++            <a href="https://gta6safecode.com/" target="_blank" rel="noreferrer">
++              GTA6SafeCode
++            </a>{' '}
++            · CC BY 4.0
++            <small>{t('Safe and door codes.')}</small>
++          </li>
++          <li>
++            <a href="https://gta6maps.io/gta-6/map-data" target="_blank" rel="noreferrer">
++              GTA6Maps
++            </a>{' '}
++            · CC BY 4.0
++            <small>{t('100 % completion thresholds shown as goals.')}</small>
++          </li>
++          <li>
++            Yanis v16 Community Map / GTADB · CC BY 4.0
++            <small>{t('Basemap (recoloured community reconstruction).')}</small>
++          </li>
++          {importSources.map((source) => (
++            <li key={source.id}>
++              {source.name} · {t('your import')} · {t('{count} markers', { count: formatNumber(source.count) })}
++              {source.attribution ? <small>{source.attribution}</small> : null}
++            </li>
++          ))}
++        </ul>
++      </section>
        <section className="detail-section">
 -        <h3>Storage on this device</h3>
 +        <h3>{t('Storage on this device')}</h3>
@@ -2475,7 +3292,7 @@ index e5dc52f..86b4bce 100644
          </p>
          <button
            className="button"
-@@ -65,12 +111,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+@@ -65,12 +159,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
              const persisted = await atlasRepository.requestPersistence();
              setStorageMessage(
                persisted
@@ -2491,7 +3308,7 @@ index e5dc52f..86b4bce 100644
          </button>
          {storageMessage && (
            <p role="status" className="help-text">
-@@ -78,12 +124,10 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
+@@ -78,12 +172,10 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
            </p>
          )}
        </section>
@@ -2508,7 +3325,7 @@ index e5dc52f..86b4bce 100644
        </section>
      </Modal>
 diff --git a/src/features/map/MapView.tsx b/src/features/map/MapView.tsx
-index 1022c8b..a7e9947 100644
+index 1022c8b..2a48ee2 100644
 --- a/src/features/map/MapView.tsx
 +++ b/src/features/map/MapView.tsx
 @@ -15,6 +15,9 @@ import {
@@ -3054,11 +3871,15 @@ index 1022c8b..a7e9947 100644
        </div>
        <div className="atlas-map-attribution">
          <a href="https://map.gtadb.org" target="_blank" rel="noreferrer">
-@@ -510,13 +591,13 @@ export default function MapView(props: MapViewProps) {
+@@ -510,13 +591,17 @@ export default function MapView(props: MapViewProps) {
          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
            CC BY 4.0
          </a>
 -        <span> · Approximate community map</span>
++        <span> · GTAVIMap · </span>
++        <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noreferrer">
++          Open GTA 6 Map
++        </a>
 +        <span> · {t('Approximate community map')}</span>
        </div>
        {mapError ? (
@@ -3070,6 +3891,41 @@ index 1022c8b..a7e9947 100644
            </button>
          </div>
        ) : null}
+diff --git a/src/features/map/layers.ts b/src/features/map/layers.ts
+index dc3a787..d9c66aa 100644
+--- a/src/features/map/layers.ts
++++ b/src/features/map/layers.ts
+@@ -50,6 +50,30 @@ export const DEFAULT_LAYERS: LayerDefinition[] = [
+     icon: "lock",
+     interactive: true,
+   },
++  {
++    id: "open",
++    name: "Open-data markers",
++    description: "Collectibles, vehicles, stunts and activities from open community datasets.",
++    category: "community",
++    visible: true,
++    order: 22,
++    source: "GTAVIMap · Open GTA 6 Map (CC BY 4.0) · GTA6Help (CC BY 4.0)",
++    style: { color: "#8fd694", radius: 6 },
++    icon: "pin",
++    interactive: true,
++  },
++  {
++    id: "imported",
++    name: "Imported markers",
++    description: "Markers from files you imported (weapons, vehicles, collectibles …).",
++    category: "personal",
++    visible: true,
++    order: 27,
++    source: "Your imports",
++    style: { color: "#7fd0f5", radius: 7 },
++    icon: "pin",
++    interactive: true,
++  },
+   {
+     id: "personal",
+     name: "My markers",
 diff --git a/src/features/map/map.css b/src/features/map/map.css
 index 9222c21..0505aa2 100644
 --- a/src/features/map/map.css
@@ -3111,10 +3967,10 @@ index 9222c21..0505aa2 100644
 +}
 diff --git a/src/i18n-de.ts b/src/i18n-de.ts
 new file mode 100644
-index 0000000..d6e5266
+index 0000000..536cec9
 --- /dev/null
 +++ b/src/i18n-de.ts
-@@ -0,0 +1,448 @@
+@@ -0,0 +1,599 @@
 +/** German UI strings. Keys are the original English strings; `{name}` placeholders are kept. */
 +export const DE: Record<string, string> = {
 +  // App shell
@@ -3481,7 +4337,7 @@ index 0000000..d6e5266
 +  demolished: 'abgerissen',
 +  duplicate: 'Duplikat',
 +
-+  // Types, collecting, IGN
++  // Types, collecting
 +  'Collect & find': 'Sammeln & Finden',
 +  Services: 'Dienste',
 +  'Shops & food': 'Läden & Essen',
@@ -3525,8 +4381,6 @@ index 0000000..d6e5266
 +  'Found ✓': 'Gefunden ✓',
 +  'Mark as found': 'Als gefunden markieren',
 +  'Collection progress': 'Sammelfortschritt',
-+  'IGN map: weapons, vehicles, collectibles (online)': 'IGN-Karte: Waffen, Fahrzeuge, Sammelobjekte (online)',
-+  'IGN map': 'IGN-Karte',
 +
 +  // Map
 +  'Approximate GTADB community reconstruction of Leonida':
@@ -3562,6 +4416,159 @@ index 0000000..d6e5266
 +  'Grouped for map performance': 'Für flüssige Darstellung gruppiert',
 +  'Approximate community map': 'Ungefähre Community-Karte',
 +  'Reload map': 'Karte neu laden',
++  // Open data, import & export
++  "My categories": "Eigene Kategorien",
++  "Stunts & races": "Stunts & Rennen",
++  "Activities & events": "Aktivitäten & Ereignisse",
++  "Robberies & money": "Raub & Geld",
++  "Collectible cards": "Sammelkarten",
++  "Cocaine flamingos": "Kokain-Flamingos",
++  "Hidden packages": "Versteckte Pakete",
++  "Yellow loot boxes": "Gelbe Loot-Boxen",
++  "SCOOP containers": "SCOOP-Container",
++  "Meteorites": "Meteoriten",
++  "Treasures & doubloons": "Schätze & Dublonen",
++  "Luxury watches": "Luxusuhren",
++  "WAiNK scans": "WAiNK-Scans",
++  "Magazines, books & comics": "Magazine, Bücher & Comics",
++  "Street art & murals": "Street Art & Wandbilder",
++  "Underwater discoveries": "Unterwasser-Entdeckungen",
++  "Messages in bottles": "Flaschenpost",
++  "Unique playlists": "Besondere Playlists",
++  "Book swaps": "Büchertausch",
++  "Clothing pickups": "Kleidungs-Fundstücke",
++  "Meditation spots": "Meditationsorte",
++  "Other collectibles": "Sonstige Sammelobjekte",
++  "Special vehicles": "Besondere Fahrzeuge",
++  "Vehicle spawn points": "Fahrzeug-Spawnpunkte",
++  "Under the bridge": "Unter der Brücke",
++  "Knife flights": "Messerflüge",
++  "BASE jumps & parachuting": "BASE-Jumps & Fallschirm",
++  "Flyover challenges": "Überflug-Herausforderungen",
++  "Races & car meets": "Rennen & Car Meets",
++  "Basketball hoops": "Basketballkörbe",
++  "Random events": "Zufallsereignisse",
++  "Missions & contacts": "Missionen & Kontakte",
++  "Animals & hunting": "Tiere & Jagd",
++  "Fishing spots": "Angelplätze",
++  "Arcade, pool & mini golf": "Arcade, Billard & Minigolf",
++  "Shooting ranges": "Schießstände",
++  "Gang operations": "Gang-Operationen",
++  "Kitty Litter labs": "Kitty-Litter-Labore",
++  "Banks": "Banken",
++  "Payday loans": "Kredithaie (Payday Loans)",
++  "Jewelers": "Juweliere",
++  "Pawn shops": "Pfandhäuser",
++  "Convenience stores": "Kioske & Minimärkte",
++  "ATMs": "Geldautomaten",
++  "Pay 'n' Spray": "Pay 'n' Spray",
++  "Garages": "Garagen",
++  "Car washes": "Waschanlagen",
++  "Hospitals": "Krankenhäuser",
++  "EV chargers": "E-Ladestationen",
++  "Helipads": "Helipads",
++  "Liquor stores": "Spirituosenläden",
++  "Open-data markers": "Open-Data-Marker",
++  "Collectibles, vehicles, stunts and activities from open community datasets.": "Sammelobjekte, Fahrzeuge, Stunts und Aktivitäten aus offenen Community-Datensätzen.",
++  "Imported markers": "Importierte Marker",
++  "Markers from files you imported (weapons, vehicles, collectibles …).": "Marker aus Dateien, die du importiert hast.",
++  "100 %: {required} of {total} in the game": "100 %: {required} von {total} im Spiel",
++  "has no entries yet.": "hat noch keine Einträge.",
++  "The game has {total} ({required} needed for 100 %).": "Im Spiel gibt es {total} ({required} nötig für 100 %).",
++  "Import data": "Daten importieren",
++  "Show anyway": "Trotzdem filtern",
++  "Subcategory": "Unterkategorie",
++  "All": "Alle",
++  "Data source": "Datenquelle",
++  "All sources": "Alle Quellen",
++  "Show empty categories": "Leere Kategorien anzeigen",
++  "Import markers (JSON, GeoJSON, CSV)": "Marker importieren/exportieren (JSON, GeoJSON, CSV)",
++  "Collectibles, vehicles and activities come from open community data; fill gaps with your own markers (“Add marker”) or an imported file. Tick “Found” in a marker’s details to track your progress.": "Sammelobjekte, Fahrzeuge und Aktivitäten stammen aus offenen Community-Daten; Lücken füllst du mit eigenen Markern („Marker setzen“) oder einer importierten Datei. Hake in den Details eines Markers „Gefunden“ ab, um deinen Fortschritt zu verfolgen.",
++  "Open-data marker · position from community data": "Open-Data-Marker · Position aus Community-Daten",
++  "Imported marker · {source}": "Importierter Marker · {source}",
++  "Source data": "Quelldaten",
++  "Data sources & licences": "Datenquellen & Lizenzen",
++  "All map data comes from open community sources. Positions are community data, not official Rockstar material.": "Alle Kartendaten stammen aus offenen Community-Quellen. Positionen sind Community-Daten, kein offizielles Material von Rockstar.",
++  "Data as of {date}.": "Datenstand: {date}.",
++  "{count} markers": "{count} Marker",
++  "Safe and door codes.": "Tresor- und Türcodes.",
++  "100 % completion thresholds shown as goals.": "100-%-Schwellen, als Zielwerte angezeigt.",
++  "Basemap (recoloured community reconstruction).": "Grundkarte (umgefärbte Community-Rekonstruktion).",
++  "your import": "dein Import",
++  "Import & export markers": "Marker importieren & exportieren",
++  "Read any JSON, GeoJSON or CSV file with marker positions – open datasets or your own lists. Nothing leaves this device.": "Liest beliebige JSON-, GeoJSON- oder CSV-Dateien mit Marker-Positionen – offene Datensätze oder eigene Listen. Nichts verlässt dieses Gerät.",
++  "Choose a file": "Datei wählen",
++  "Import preview": "Import-Vorschau",
++  "{count} records": "{count} Datensätze",
++  "Recognised: {preset}": "Erkannt: {preset}",
++  "Record list": "Datensatz-Liste",
++  "(top level)": "(oberste Ebene)",
++  "Columns": "Spalten",
++  "(none)": "(keine)",
++  "X / longitude": "X / Längengrad",
++  "Y / latitude": "Y / Breitengrad",
++  "ID": "ID",
++  "Source column": "Quell-Spalte",
++  "Coordinates": "Koordinaten",
++  "Conversion": "Umrechnung",
++  "Game coordinates (no conversion)": "Spielkoordinaten (keine Umrechnung)",
++  "Stretch to the map": "Auf die Karte strecken",
++  "Stretch to the map, Y mirrored": "Auf die Karte strecken, Y gespiegelt",
++  "Calibrate from known places": "An bekannten Orten kalibrieren",
++  "Manual (scale and offset)": "Manuell (Skalierung und Versatz)",
++  "Swap X and Y": "X und Y tauschen",
++  "Scale X": "Skalierung X",
++  "Offset X": "Versatz X",
++  "Scale Y": "Skalierung Y",
++  "Offset Y": "Versatz Y",
++  "{inside} of {total} markers land inside the map.": "{inside} von {total} Markern liegen innerhalb der Karte.",
++  "Calibrated with {used} reference places, typical error {rms} m.": "Kalibriert mit {used} Referenzorten, typischer Fehler {rms} m.",
++  "Categories": "Kategorien",
++  "All markers become": "Alle Marker werden zu",
++  "{count} different values: this column is probably not a category.": "{count} verschiedene Werte: Diese Spalte ist vermutlich keine Kategorie.",
++  "Source": "Quelle",
++  "Name": "Name",
++  "Licence / credit": "Lizenz / Nennung",
++  "Link": "Link",
++  "Save as": "Speichern als",
++  "New source": "Neue Quelle",
++  "Update “{name}”": "„{name}“ aktualisieren",
++  "Remove markers that are no longer in the file (found ticks are kept)": "Marker entfernen, die nicht mehr in der Datei stehen (Gefunden-Haken bleiben)",
++  "Import {count} markers": "{count} Marker importieren",
++  "Imported sources": "Importierte Quellen",
++  "No imported files yet.": "Noch keine Dateien importiert.",
++  "Show only {name}": "Nur {name} anzeigen",
++  "Show on the map": "Auf der Karte zeigen",
++  "Update from a newer file": "Mit neuerer Datei aktualisieren",
++  "Keep found ticks for a later re-import": "Gefunden-Haken für späteren Re-Import behalten",
++  "Delete source and its markers": "Quelle samt Markern löschen",
++  "Symbol": "Symbol",
++  "New category": "Neue Kategorie",
++  "Add": "Hinzufügen",
++  "Own categories appear as filters and can be chosen for your own markers and for imports.": "Eigene Kategorien erscheinen als Filter und lassen sich für eigene Marker und Importe wählen.",
++  "Export": "Export",
++  "What": "Was",
++  "My own markers ({count})": "Eigene Marker ({count})",
++  "Imported markers ({count})": "Importierte Marker ({count})",
++  "Everything on the map ({count})": "Alles auf der Karte ({count})",
++  "Back up imports and {count} found ticks": "Importe und {count} Gefunden-Haken sichern",
++  "Found ticks are stored separately from the map data, so data updates and re-imports keep your progress. Restore a backup by choosing its file above.": "Gefunden-Haken werden getrennt von den Kartendaten gespeichert – Daten-Updates und Re-Importe lassen deinen Fortschritt unangetastet. Eine Sicherung stellst du wieder her, indem du ihre Datei oben auswählst.",
++  "➕ New category “{name}”": "➕ Neue Kategorie „{name}“",
++  "✖ Skip": "✖ Überspringen",
++  "This file is larger than {size} MB.": "Diese Datei ist größer als {size} MB.",
++  "Backup restored: {items} markers, {found} found ticks.": "Sicherung wiederhergestellt: {items} Marker, {found} Gefunden-Haken.",
++  "The file could not be read.": "Die Datei konnte nicht gelesen werden.",
++  "No matching reference places were found for a calibration.": "Für eine Kalibrierung wurden keine passenden Referenzorte gefunden.",
++  "No marker could be placed. Check the coordinate columns and the transform.": "Kein Marker konnte platziert werden. Prüfe Koordinaten-Spalten und Umrechnung.",
++  "{added} new, {updated} updated, {removed} removed. Skipped: {skipped}.": "{added} neu, {updated} aktualisiert, {removed} entfernt. Übersprungen: {skipped}.",
++  "The import failed. Nothing was changed.": "Der Import ist fehlgeschlagen. Nichts wurde geändert.",
++  "{count} markers exported.": "{count} Marker exportiert.",
++  "The file is empty.": "Die Datei ist leer.",
++  "This looks like a web page without embedded JSON data.": "Das sieht nach einer Webseite ohne eingebettete JSON-Daten aus.",
++  "The file is not valid JSON.": "Die Datei ist kein gültiges JSON.",
++  "No list of records was found in this file.": "In dieser Datei wurde keine Liste von Datensätzen gefunden.",
++  "The file is neither JSON nor a table with a header row.": "Die Datei ist weder JSON noch eine Tabelle mit Kopfzeile.",
++  "These coordinates do not match the map well (typical error {rms} m): the source uses a schematic layout. Markers will be misplaced.": "Diese Koordinaten passen nicht sauber zur Karte (typischer Fehler {rms} m): Die Quelle nutzt eine schematische Darstellung. Marker landen an falschen Stellen.",
 +};
 diff --git a/src/i18n.ts b/src/i18n.ts
 new file mode 100644
@@ -3621,6 +4628,2458 @@ index 0000000..b060748
 +export function formatNumber(value: number): string {
 +  return value.toLocaleString(current === 'de' ? 'de-DE' : 'en-US');
 +}
+diff --git a/src/imports/ImportDialog.tsx b/src/imports/ImportDialog.tsx
+new file mode 100644
+index 0000000..37b1b54
+--- /dev/null
++++ b/src/imports/ImportDialog.tsx
+@@ -0,0 +1,765 @@
++import { useEffect, useMemo, useRef, useState } from 'react';
++import { Download, FileUp, RefreshCw, Trash2 } from 'lucide-react';
++import { Modal } from '../app/Modal';
++import { markerToPlace } from '../data/catalogue';
++import { allPoiTypes, POI_GROUPS } from '../domain/poi';
++import { formatNumber, t } from '../i18n';
++import { useDomainStore, useUiStore, useUserStore } from '../stores/atlas';
++import { downloadText, toGeoJson, toMarkersJson } from './export';
++import {
++  applyMapping,
++  applyTransform,
++  autoReferencePairs,
++  boundsTransform,
++  calibrate,
++  categoryLookup,
++  categoryValues,
++  COVERAGE_BOUNDS,
++  customCategoryId,
++  guessCategoryTarget,
++  guessTransform,
++  inBounds,
++  sourceExtent,
++  sourceSlug,
++  type Calibration,
++  type KnownPlace,
++} from './mapping';
++import { cellNumber, cellText, parseFile, type ParsedFile, type RecordTable } from './parse';
++import { detectPreset } from './presets';
++import {
++  IMPORT_LIMITS,
++  type CategoryTarget,
++  type CoordTransform,
++  type FieldMapping,
++  type ImportSource,
++  type MappingConfig,
++} from './schema';
++import {
++  deleteCategory,
++  deleteSource,
++  exportImportBackup,
++  isImportBackup,
++  restoreImportBackup,
++  saveCategory,
++  saveImport,
++  useImportStore,
++} from './store';
++
++const FIELD_LABELS: { key: keyof FieldMapping; label: string; required?: boolean }[] = [
++  { key: 'title', label: 'Title' },
++  { key: 'category', label: 'Category' },
++  { key: 'subcategory', label: 'Subcategory' },
++  { key: 'x', label: 'X / longitude', required: true },
++  { key: 'y', label: 'Y / latitude', required: true },
++  { key: 'id', label: 'ID' },
++  { key: 'description', label: 'Description' },
++  { key: 'source', label: 'Source column' },
++];
++
++interface Loaded {
++  parsed: ParsedFile;
++  fileName: string;
++  presetLabel: string;
++}
++
++function encodeTarget(target: CategoryTarget): string {
++  return target.kind === 'type' ? `type:${target.id}` : target.kind === 'skip' ? 'skip' : 'new';
++}
++
++/** Small map preview: where the markers land with the current coordinate settings. */
++function Preview({ points }: { points: { x: number; y: number }[] }) {
++  const canvas = useRef<HTMLCanvasElement>(null);
++  const [image, setImage] = useState<HTMLImageElement | null>(null);
++  useEffect(() => {
++    const element = new Image();
++    element.onload = () => setImage(element);
++    element.src = `${import.meta.env.BASE_URL ?? '/'}assets/gta6-leonida-atlas/project-preview.webp`;
++  }, []);
++  useEffect(() => {
++    const element = canvas.current;
++    const context = element?.getContext('2d');
++    if (!element || !context) return;
++    const { width, height } = element;
++    context.fillStyle = '#12303f';
++    context.fillRect(0, 0, width, height);
++    if (image) context.drawImage(image, 0, 0, width, height);
++    context.fillStyle = 'rgba(255, 221, 87, 0.9)';
++    const spanX = COVERAGE_BOUNDS.east - COVERAGE_BOUNDS.west;
++    const spanY = COVERAGE_BOUNDS.north - COVERAGE_BOUNDS.south;
++    for (const point of points) {
++      const px = ((point.x - COVERAGE_BOUNDS.west) / spanX) * width;
++      const py = ((COVERAGE_BOUNDS.north - point.y) / spanY) * height;
++      context.fillRect(px - 1.5, py - 1.5, 3, 3);
++    }
++  }, [image, points]);
++  return <canvas ref={canvas} className="import-preview" width={240} height={304} aria-hidden="true" />;
++}
++
++export default function ImportDialog() {
++  const preselected = useImportStore((s) => s.dialog?.category);
++  const sources = useImportStore((s) => s.sources);
++  const categories = useImportStore((s) => s.categories);
++  const importedPlaces = useImportStore((s) => s.places);
++  const foundCount = useImportStore((s) => s.found.size);
++  const catalogue = useDomainStore((s) => s.places);
++  const markers = useUserStore((s) => s.markers);
++  const close = () => useImportStore.getState().closeDialog();
++
++  const [loaded, setLoaded] = useState<Loaded | null>(null);
++  const [table, setTable] = useState<RecordTable | null>(null);
++  const [config, setConfig] = useState<MappingConfig | null>(null);
++  const [calibration, setCalibration] = useState<Calibration | null>(null);
++  const [sourceName, setSourceName] = useState('');
++  const [attribution, setAttribution] = useState('');
++  const [sourceUrl, setSourceUrl] = useState('');
++  const [updateId, setUpdateId] = useState('');
++  const [replace, setReplace] = useState(true);
++  const [error, setError] = useState('');
++  const [message, setMessage] = useState('');
++  const [busy, setBusy] = useState(false);
++  const [deleting, setDeleting] = useState<string | null>(null);
++  const [keepFound, setKeepFound] = useState(true);
++  const [newCategory, setNewCategory] = useState('');
++  const [newIcon, setNewIcon] = useState('📍');
++  const [exportScope, setExportScope] = useState<'own' | 'imported' | 'all'>('own');
++
++  const known = useMemo<KnownPlace[]>(
++    () =>
++      catalogue
++        .filter((place) => place.position && /^L\d+$/.test(place.id))
++        .map((place) => ({ id: place.id, title: place.title, x: place.position!.x, y: place.position!.y })),
++    [catalogue],
++  );
++  const types = allPoiTypes();
++
++  function adopt(parsed: ParsedFile, fileName: string, saved?: ImportSource) {
++    const match = detectPreset(parsed);
++    let nextTable = match.table;
++    let nextConfig = match.config;
++    if (saved) {
++      // Updating a source: reuse its mapping when the file still has that table and columns.
++      const sameTable = parsed.tables.find((candidate) => candidate.path === saved.mapping.table);
++      if (sameTable && sameTable.fields.includes(saved.mapping.fields.x)) {
++        nextTable = sameTable;
++        nextConfig = saved.mapping;
++      }
++    } else if (match.autoCalibrate && nextConfig.transform.mode !== 'game') {
++      const fit = calibrate(autoReferencePairs(nextTable, nextConfig.fields, known));
++      if (fit && fit.used >= 4 && fit.rms < 400) {
++        nextConfig = { ...nextConfig, transform: fit.transform };
++        setCalibration(fit);
++      } else if (fit && fit.used >= 20) {
++        // Many shared places but no clean fit: the file's map is drawn to a different, non-linear layout.
++        nextConfig = { ...nextConfig, transform: fit.transform };
++        setCalibration(fit);
++        setError(
++          t('These coordinates do not match the map well (typical error {rms} m): the source uses a schematic layout. Markers will be misplaced.', {
++            rms: formatNumber(Math.round(fit.rms)),
++          }),
++        );
++      }
++    }
++    if (preselected && !nextConfig.fields.category)
++      nextConfig = { ...nextConfig, fallback: { kind: 'type', id: preselected } };
++    setLoaded({ parsed, fileName, presetLabel: match.label });
++    setTable(nextTable);
++    setConfig(nextConfig);
++    setSourceName(saved?.name ?? match.sourceName ?? fileName.replace(/\.[a-z0-9]+$/i, ''));
++    setAttribution(saved?.attribution ?? match.attribution ?? '');
++    setSourceUrl(saved?.url ?? match.url ?? '');
++    setUpdateId(saved?.id ?? '');
++  }
++
++  async function open(file: File | undefined, saved?: ImportSource) {
++    setError('');
++    setMessage('');
++    setCalibration(null);
++    if (!file) return;
++    if (file.size > IMPORT_LIMITS.fileBytes) {
++      setError(t('This file is larger than {size} MB.', { size: IMPORT_LIMITS.fileBytes / 1024 / 1024 }));
++      return;
++    }
++    try {
++      const text = await file.text();
++      // The feature's own backup restores directly, no mapping needed.
++      if (/"format"\s*:\s*"leonida-imports"/.test(text.slice(0, 400))) {
++        const backup: unknown = JSON.parse(text);
++        if (isImportBackup(backup)) {
++          const result = await restoreImportBackup(backup);
++          setMessage(
++            t('Backup restored: {items} markers, {found} found ticks.', {
++              items: formatNumber(result.items),
++              found: formatNumber(result.found),
++            }),
++          );
++          return;
++        }
++      }
++      adopt(parseFile(text, file.name), file.name, saved);
++    } catch (problem) {
++      setLoaded(null);
++      setError(problem instanceof Error ? t(problem.message) : t('The file could not be read.'));
++    }
++  }
++
++  function chooseTable(path: string) {
++    if (!loaded) return;
++    const next = loaded.parsed.tables.find((candidate) => candidate.path === path);
++    if (!next) return;
++    const match = detectPreset({ ...loaded.parsed, tables: [next] });
++    setTable(next);
++    setConfig(match.config);
++    setCalibration(null);
++  }
++
++  function setField(key: keyof FieldMapping, value: string) {
++    if (!config || !table || !loaded) return;
++    const fields = { ...config.fields, [key]: value };
++    let next: MappingConfig = { ...config, fields };
++    if (key === 'category') {
++      const lookup = categoryLookup(loaded.parsed, table, value);
++      const categoriesMap: Record<string, CategoryTarget> = {};
++      categoryValues(table, value, lookup)
++        .slice(0, 400)
++        .forEach((entry, index) => (categoriesMap[entry.value] = guessCategoryTarget(entry.value, index)));
++      next = { ...next, categories: categoriesMap };
++    }
++    if (key === 'x' || key === 'y') {
++      next = { ...next, transform: guessTransform(table, fields) };
++      setCalibration(null);
++    }
++    setConfig(next);
++  }
++
++  function setTransform(patch: Partial<CoordTransform>) {
++    if (config) setConfig({ ...config, transform: { ...config.transform, ...patch } });
++  }
++
++  function chooseMode(mode: string) {
++    if (!config || !table) return;
++    setCalibration(null);
++    if (mode === 'game') setTransform({ mode: 'game', swap: false, ax: 1, bx: 0, ay: 1, by: 0 });
++    else if (mode === 'bounds' || mode === 'bounds-flip') {
++      const extent = sourceExtent(table, config.fields);
++      if (extent)
++        setConfig({
++          ...config,
++          transform: boundsTransform(extent, COVERAGE_BOUNDS, mode === 'bounds-flip', config.transform.swap),
++        });
++    } else if (mode === 'calibrated') {
++      const fit = calibrate(autoReferencePairs(table, config.fields, known));
++      if (fit) {
++        setCalibration(fit);
++        setConfig({ ...config, transform: fit.transform });
++      } else setError(t('No matching reference places were found for a calibration.'));
++    } else setTransform({ mode: 'manual' });
++  }
++
++  const lookup = useMemo(
++    () => (loaded && table && config ? categoryLookup(loaded.parsed, table, config.fields.category) : null),
++    [loaded, table, config?.fields.category],
++  );
++  const foreignCategories = useMemo(
++    () => (table && config ? categoryValues(table, config.fields.category, lookup) : []),
++    [table, config?.fields.category, lookup],
++  );
++  const preview = useMemo(() => {
++    if (!table || !config) return { points: [], inside: 0, withCoordinates: 0 };
++    const points: { x: number; y: number }[] = [];
++    let inside = 0;
++    let withCoordinates = 0;
++    const step = Math.max(1, Math.floor(table.records.length / 1500));
++    table.records.forEach((record, index) => {
++      const x = cellNumber(record[config.fields.x]);
++      const y = cellNumber(record[config.fields.y]);
++      if (x === null || y === null) return;
++      withCoordinates++;
++      const point = applyTransform(config.transform, x, y);
++      if (inBounds(point)) inside++;
++      if (index % step === 0) points.push(point);
++    });
++    return { points, inside, withCoordinates };
++  }, [table, config]);
++
++  async function runImport() {
++    if (!loaded || !table || !config) return;
++    setBusy(true);
++    setError('');
++    try {
++      const existing = sources.find((source) => source.id === updateId);
++      let id = existing?.id ?? sourceSlug(sourceName || loaded.fileName);
++      if (!existing) {
++        const taken = new Set(sources.map((source) => source.id));
++        for (let suffix = 2; taken.has(id); suffix++) id = `${sourceSlug(sourceName).slice(0, 21)}-${suffix}`;
++      }
++      const result = applyMapping(loaded.parsed, table, config, id);
++      if (!result.items.length) {
++        setError(t('No marker could be placed. Check the coordinate columns and the transform.'));
++        return;
++      }
++      const now = new Date().toISOString();
++      const saved = await saveImport(
++        {
++          id,
++          name: sourceName.trim().slice(0, 80) || loaded.fileName,
++          attribution: attribution.trim().slice(0, 300),
++          url: /^https?:\/\//i.test(sourceUrl.trim()) ? sourceUrl.trim() : '',
++          fileName: loaded.fileName,
++          importedAt: now,
++          updatedAt: now,
++          count: result.items.length,
++          mapping: config,
++        },
++        result.items,
++        result.newCategories,
++        { replace: existing ? replace : false },
++      );
++      setMessage(
++        t('{added} new, {updated} updated, {removed} removed. Skipped: {skipped}.', {
++          added: formatNumber(saved.added),
++          updated: formatNumber(saved.updated),
++          removed: formatNumber(saved.removed),
++          skipped: formatNumber(
++            result.stats.noCoordinates + result.stats.outOfBounds + result.stats.skippedCategory,
++          ),
++        }),
++      );
++      setLoaded(null);
++      setTable(null);
++      setConfig(null);
++    } catch (problem) {
++      setError(problem instanceof Error ? t(problem.message) : t('The import failed. Nothing was changed.'));
++    } finally {
++      setBusy(false);
++    }
++  }
++
++  function exportMarkers(format: 'json' | 'geojson') {
++    const places =
++      exportScope === 'own'
++        ? markers.map(markerToPlace)
++        : exportScope === 'imported'
++          ? importedPlaces
++          : [...catalogue, ...importedPlaces, ...markers.map(markerToPlace)];
++    const found = useImportStore.getState().found;
++    const withFound = places.map((place) =>
++      found.has(place.id) || place.aliasIds?.some((alias) => found.has(alias)) ? { ...place, found: true } : place,
++    );
++    const stamp = new Date().toISOString().slice(0, 10);
++    const name = `leonida-${exportScope}-${stamp}`;
++    if (format === 'json') downloadText(`${name}.json`, toMarkersJson(withFound, name));
++    else downloadText(`${name}.geojson`, toGeoJson(withFound, name), 'application/geo+json');
++    setMessage(t('{count} markers exported.', { count: formatNumber(withFound.filter((place) => place.position).length) }));
++  }
++
++  const sampleRecord = table?.records[0];
++  return (
++    <Modal title={t('Import & export markers')} onClose={close}>
++      <p className="panel-intro">
++        {t('Read any JSON, GeoJSON or CSV file with marker positions – open datasets or your own lists. Nothing leaves this device.')}
++      </p>
++      <label className="file-label" htmlFor="import-file">
++        <FileUp size={18} />
++        {t('Choose a file')}
++      </label>
++      <input
++        id="import-file"
++        type="file"
++        accept=".json,.geojson,.csv,.tsv,.txt,.js,application/json,text/csv,text/plain"
++        disabled={busy}
++        onChange={(event) => {
++          void open(event.target.files?.[0]);
++          event.target.value = '';
++        }}
++      />
++      {error && (
++        <p className="inline-error" role="alert">
++          {error}
++        </p>
++      )}
++      {message && (
++        <p className="success-message" role="status">
++          {message}
++        </p>
++      )}
++
++      {loaded && table && config && (
++        <section className="import-mapping" aria-label={t('Import preview')}>
++          <h3>{loaded.fileName}</h3>
++          <p className="help-text">
++            {loaded.parsed.format.toUpperCase()} · {t('{count} records', { count: formatNumber(table.records.length) })}
++            {loaded.presetLabel ? ` · ${t('Recognised: {preset}', { preset: loaded.presetLabel })}` : ''}
++          </p>
++          {loaded.parsed.tables.length > 1 && (
++            <label className="import-row">
++              <span>{t('Record list')}</span>
++              <select value={table.path} onChange={(event) => chooseTable(event.target.value)}>
++                {loaded.parsed.tables.map((candidate) => (
++                  <option key={candidate.path} value={candidate.path}>
++                    {candidate.path || t('(top level)')} · {formatNumber(candidate.records.length)}
++                  </option>
++                ))}
++              </select>
++            </label>
++          )}
++          <details open={!config.fields.x || !config.fields.y || undefined}>
++            <summary>{t('Columns')}</summary>
++            {FIELD_LABELS.map(({ key, label, required }) => (
++              <label className="import-row" key={key}>
++                <span>
++                  {t(label)}
++                  {required ? ' *' : ''}
++                </span>
++                <select value={config.fields[key]} onChange={(event) => setField(key, event.target.value)}>
++                  <option value="">{t('(none)')}</option>
++                  {table.fields.map((field) => (
++                    <option key={field} value={field}>
++                      {field}
++                      {sampleRecord && sampleRecord[field] !== undefined
++                        ? ` · ${cellText(sampleRecord[field]).slice(0, 24)}`
++                        : ''}
++                    </option>
++                  ))}
++                </select>
++              </label>
++            ))}
++          </details>
++          <details open>
++            <summary>{t('Coordinates')}</summary>
++            <div className="import-coordinates">
++              <Preview points={preview.points} />
++              <div>
++                <label className="import-row">
++                  <span>{t('Conversion')}</span>
++                  <select value={config.transform.mode} onChange={(event) => chooseMode(event.target.value)}>
++                    <option value="game">{t('Game coordinates (no conversion)')}</option>
++                    <option value="bounds">{t('Stretch to the map')}</option>
++                    <option value="bounds-flip">{t('Stretch to the map, Y mirrored')}</option>
++                    <option value="calibrated">{t('Calibrate from known places')}</option>
++                    <option value="manual">{t('Manual (scale and offset)')}</option>
++                  </select>
++                </label>
++                <label className="check-label">
++                  <input
++                    type="checkbox"
++                    checked={config.transform.swap}
++                    onChange={(event) => setTransform({ swap: event.target.checked })}
++                  />
++                  {t('Swap X and Y')}
++                </label>
++                {(['ax', 'bx', 'ay', 'by'] as const).map((key) => (
++                  <label className="import-row" key={key}>
++                    <span>
++                      {key === 'ax' ? t('Scale X') : key === 'bx' ? t('Offset X') : key === 'ay' ? t('Scale Y') : t('Offset Y')}
++                    </span>
++                    <input
++                      type="number"
++                      step="any"
++                      value={Number.isFinite(config.transform[key]) ? Number(config.transform[key].toPrecision(8)) : 0}
++                      onChange={(event) =>
++                        setTransform({ [key]: Number(event.target.value) || 0, mode: 'manual' })
++                      }
++                    />
++                  </label>
++                ))}
++                <p className="help-text">
++                  {t('{inside} of {total} markers land inside the map.', {
++                    inside: formatNumber(preview.inside),
++                    total: formatNumber(preview.withCoordinates),
++                  })}
++                  {calibration
++                    ? ` ${t('Calibrated with {used} reference places, typical error {rms} m.', {
++                        used: calibration.used,
++                        rms: Math.round(calibration.rms),
++                      })}`
++                    : ''}
++                </p>
++              </div>
++            </div>
++          </details>
++          <details open={foreignCategories.length > 0 && foreignCategories.length <= 12}>
++            <summary>
++              {t('Categories')} ({foreignCategories.length || 1})
++            </summary>
++            {!config.fields.category && (
++              <label className="import-row">
++                <span>{t('All markers become')}</span>
++                <TargetSelect
++                  types={types}
++                  value={config.fallback}
++                  onChange={(fallback) => setConfig({ ...config, fallback })}
++                  newName={sourceName || 'Import'}
++                />
++              </label>
++            )}
++            {foreignCategories.length > 60 && (
++              <p className="inline-error">
++                {t('{count} different values: this column is probably not a category.', {
++                  count: foreignCategories.length,
++                })}
++              </p>
++            )}
++            {foreignCategories.slice(0, 80).map(({ value, count }, index) => (
++              <label className="import-row" key={value}>
++                <span>
++                  {value} <small>({formatNumber(count)})</small>
++                </span>
++                <TargetSelect
++                  types={types}
++                  value={config.categories[value] ?? guessCategoryTarget(value, index)}
++                  onChange={(target) => setConfig({ ...config, categories: { ...config.categories, [value]: target } })}
++                  newName={value}
++                />
++              </label>
++            ))}
++          </details>
++          <details open>
++            <summary>{t('Source')}</summary>
++            <label className="import-row">
++              <span>{t('Name')}</span>
++              <input value={sourceName} maxLength={80} onChange={(event) => setSourceName(event.target.value)} />
++            </label>
++            <label className="import-row">
++              <span>{t('Licence / credit')}</span>
++              <input
++                value={attribution}
++                maxLength={300}
++                placeholder="CC BY 4.0 · …"
++                onChange={(event) => setAttribution(event.target.value)}
++              />
++            </label>
++            <label className="import-row">
++              <span>{t('Link')}</span>
++              <input value={sourceUrl} maxLength={500} placeholder="https://" onChange={(event) => setSourceUrl(event.target.value)} />
++            </label>
++            {sources.length > 0 && (
++              <label className="import-row">
++                <span>{t('Save as')}</span>
++                <select value={updateId} onChange={(event) => setUpdateId(event.target.value)}>
++                  <option value="">{t('New source')}</option>
++                  {sources.map((source) => (
++                    <option key={source.id} value={source.id}>
++                      {t('Update “{name}”', { name: source.name })}
++                    </option>
++                  ))}
++                </select>
++              </label>
++            )}
++            {updateId && (
++              <label className="check-label">
++                <input type="checkbox" checked={replace} onChange={(event) => setReplace(event.target.checked)} />
++                {t('Remove markers that are no longer in the file (found ticks are kept)')}
++              </label>
++            )}
++          </details>
++          <button
++            className="button primary"
++            disabled={busy || !config.fields.x || !config.fields.y || preview.inside === 0}
++            onClick={() => void runImport()}
++          >
++            {busy ? t('Importing…') : t('Import {count} markers', { count: formatNumber(preview.inside) })}
++          </button>
++          <button className="text-button" onClick={() => setLoaded(null)}>
++            {t('Cancel import')}
++          </button>
++        </section>
++      )}
++
++      <section className="detail-section">
++        <h3>{t('Imported sources')}</h3>
++        {!sources.length && <p className="help-text">{t('No imported files yet.')}</p>}
++        {sources.map((source) => (
++          <div className="import-source" key={source.id}>
++            <div>
++              <strong>{source.name}</strong>
++              <small>
++                {t('{count} markers', { count: formatNumber(source.count) })} · {source.updatedAt.slice(0, 10)}
++                {source.attribution ? ` · ${source.attribution}` : ''}
++              </small>
++            </div>
++            <button
++              className="icon-button"
++              aria-label={t('Show only {name}', { name: source.name })}
++              title={t('Show on the map')}
++              onClick={() => {
++                useUiStore.getState().resetFilters();
++                useUiStore.getState().setFilters({ sourceId: source.id });
++                useUiStore.getState().setTab('explore');
++                close();
++              }}
++            >
++              👁
++            </button>
++            <label className="icon-button" title={t('Update from a newer file')}>
++              <RefreshCw size={15} />
++              <input
++                type="file"
++                className="sr-only"
++                aria-label={t('Update “{name}”', { name: source.name })}
++                onChange={(event) => {
++                  void open(event.target.files?.[0], source);
++                  event.target.value = '';
++                }}
++              />
++            </label>
++            <button
++              className="icon-button danger"
++              aria-label={t('Delete {name}', { name: source.name })}
++              onClick={() => setDeleting(source.id)}
++            >
++              <Trash2 size={15} />
++            </button>
++            {deleting === source.id && (
++              <div className="delete-confirm">
++                <label className="check-label">
++                  <input type="checkbox" checked={keepFound} onChange={(event) => setKeepFound(event.target.checked)} />
++                  {t('Keep found ticks for a later re-import')}
++                </label>
++                <button
++                  className="text-button danger"
++                  onClick={async () => {
++                    await deleteSource(source.id, !keepFound);
++                    if (useUiStore.getState().filters.sourceId === source.id)
++                      useUiStore.getState().setFilters({ sourceId: null });
++                    setDeleting(null);
++                  }}
++                >
++                  {t('Delete source and its markers')}
++                </button>
++                <button className="text-button" onClick={() => setDeleting(null)}>
++                  {t('Cancel')}
++                </button>
++              </div>
++            )}
++          </div>
++        ))}
++      </section>
++
++      <section className="detail-section">
++        <h3>{t('My categories')}</h3>
++        {categories.map((category) => (
++          <div className="import-source" key={category.id}>
++            <div>
++              <strong>
++                {category.icon} {category.name}
++              </strong>
++            </div>
++            <button
++              className="icon-button danger"
++              aria-label={t('Delete {name}', { name: category.name })}
++              onClick={() => void deleteCategory(category.id)}
++            >
++              <Trash2 size={15} />
++            </button>
++          </div>
++        ))}
++        <form
++          className="collection-form"
++          onSubmit={(event) => {
++            event.preventDefault();
++            const name = newCategory.trim();
++            if (!name) return;
++            void saveCategory({ id: customCategoryId(name), name, icon: newIcon }).then(() => setNewCategory(''));
++          }}
++        >
++          <input
++            className="icon-input"
++            aria-label={t('Symbol')}
++            value={newIcon}
++            maxLength={4}
++            onChange={(event) => setNewIcon(event.target.value)}
++          />
++          <input
++            aria-label={t('New category')}
++            placeholder={t('New category')}
++            value={newCategory}
++            maxLength={40}
++            onChange={(event) => setNewCategory(event.target.value)}
++          />
++          <button className="button" disabled={!newCategory.trim()}>
++            {t('Add')}
++          </button>
++        </form>
++        <p className="help-text">
++          {t('Own categories appear as filters and can be chosen for your own markers and for imports.')}
++        </p>
++      </section>
++
++      <section className="detail-section">
++        <h3>{t('Export')}</h3>
++        <label className="import-row">
++          <span>{t('What')}</span>
++          <select value={exportScope} onChange={(event) => setExportScope(event.target.value as typeof exportScope)}>
++            <option value="own">{t('My own markers ({count})', { count: markers.length })}</option>
++            <option value="imported">{t('Imported markers ({count})', { count: importedPlaces.length })}</option>
++            <option value="all">{t('Everything on the map ({count})', { count: formatNumber(catalogue.length + importedPlaces.length + markers.length) })}</option>
++          </select>
++        </label>
++        <div className="button-row">
++          <button className="button" onClick={() => exportMarkers('json')}>
++            <Download size={16} />
++            JSON
++          </button>
++          <button className="button" onClick={() => exportMarkers('geojson')}>
++            <Download size={16} />
++            GeoJSON
++          </button>
++        </div>
++        <button
++          className="button"
++          onClick={async () => {
++            const backup = await exportImportBackup();
++            downloadText(`leonida-imports-backup-${backup.exportedAt.slice(0, 10)}.json`, JSON.stringify(backup));
++            setMessage(t('Backup exported. Store it somewhere safe.'));
++          }}
++        >
++          <Download size={16} />
++          {t('Back up imports and {count} found ticks', { count: formatNumber(foundCount) })}
++        </button>
++        <p className="help-text">
++          {t('Found ticks are stored separately from the map data, so data updates and re-imports keep your progress. Restore a backup by choosing its file above.')}
++        </p>
++      </section>
++    </Modal>
++  );
++}
++
++function TargetSelect({
++  types,
++  value,
++  onChange,
++  newName,
++}: {
++  types: ReturnType<typeof allPoiTypes>;
++  value: CategoryTarget;
++  onChange: (target: CategoryTarget) => void;
++  newName: string;
++}) {
++  return (
++    <select
++      value={encodeTarget(value)}
++      onChange={(event) => {
++        const choice = event.target.value;
++        if (choice === 'skip') onChange({ kind: 'skip' });
++        else if (choice === 'new') onChange({ kind: 'new', name: newName.slice(0, 40), icon: '📍' });
++        else onChange({ kind: 'type', id: choice.slice(5) });
++      }}
++    >
++      <option value="new">{t('➕ New category “{name}”', { name: newName.slice(0, 24) })}</option>
++      <option value="skip">{t('✖ Skip')}</option>
++      {POI_GROUPS.map((group) => {
++        const members = types.filter((type) => type.group === group.id);
++        if (!members.length) return null;
++        return (
++          <optgroup key={group.id} label={t(group.name)}>
++            {members.map((type) => (
++              <option key={type.id} value={`type:${type.id}`}>
++                {type.icon} {t(type.name)}
++              </option>
++            ))}
++          </optgroup>
++        );
++      })}
++    </select>
++  );
++}
+diff --git a/src/imports/export.ts b/src/imports/export.ts
+new file mode 100644
+index 0000000..dd66551
+--- /dev/null
++++ b/src/imports/export.ts
+@@ -0,0 +1,85 @@
++/**
++ * Export in open formats: the atlas' own JSON schema ("leonida-markers", readable by the
++ * importer) and GeoJSON. Coordinates stay game metres (x east, y north); GeoJSON consumers
++ * must treat them as a plain Cartesian plane, not as longitude/latitude.
++ */
++import type { Place } from '../domain/types';
++
++export interface ExportRecord {
++  id: string;
++  source: string;
++  license: string;
++  category: string;
++  subcategory: string;
++  title: string;
++  description: string;
++  x: number;
++  y: number;
++  found: boolean;
++  meta: Record<string, string>;
++}
++
++export function placeToRecord(place: Place): ExportRecord | null {
++  if (!place.position) return null;
++  return {
++    id: place.id,
++    source: place.evidence === 'personal' ? 'own' : place.source.title,
++    license: place.evidence === 'personal' ? '' : (place.source.license ?? ''),
++    category: place.poi?.[0] ?? '',
++    subcategory: place.sub ?? '',
++    title: place.title,
++    description: place.description,
++    x: place.position.x,
++    y: place.position.y,
++    found: place.found === true,
++    meta: place.meta ?? {},
++  };
++}
++
++export function toMarkersJson(places: Place[], name: string): string {
++  const markers = places.map(placeToRecord).filter((record) => record !== null);
++  return JSON.stringify(
++    {
++      format: 'leonida-markers',
++      version: 1,
++      name,
++      exportedAt: new Date().toISOString(),
++      coordinates: 'Game metres in the GTADB frame: x east, y north.',
++      markers,
++    },
++    null,
++    1,
++  );
++}
++
++export function toGeoJson(places: Place[], name: string): string {
++  const features = places
++    .map(placeToRecord)
++    .filter((record) => record !== null)
++    .map((record) => {
++      const { x, y, meta, ...properties } = record;
++      return {
++        type: 'Feature',
++        id: record.id,
++        geometry: { type: 'Point', coordinates: [x, y] },
++        properties: { ...properties, ...meta },
++      };
++    });
++  return JSON.stringify({
++    type: 'FeatureCollection',
++    name,
++    // Not WGS 84: a local Cartesian frame in game metres.
++    crs: { type: 'name', properties: { name: 'leonida:game-metres' } },
++    features,
++  });
++}
++
++/** Hand a text file to the browser / the Android shell's save dialog. */
++export function downloadText(fileName: string, text: string, mime = 'application/json'): void {
++  const url = URL.createObjectURL(new Blob([text], { type: mime }));
++  const anchor = document.createElement('a');
++  anchor.href = url;
++  anchor.download = fileName;
++  anchor.click();
++  setTimeout(() => URL.revokeObjectURL(url), 1000);
++}
+diff --git a/src/imports/mapping.ts b/src/imports/mapping.ts
+new file mode 100644
+index 0000000..b7f01ca
+--- /dev/null
++++ b/src/imports/mapping.ts
+@@ -0,0 +1,625 @@
++/**
++ * From a flat record table to `ImportedItem`s: field guessing, category mapping,
++ * coordinate transform (incl. calibration against known places) and deduplication.
++ */
++import { CANONICAL_BOUNDS } from '../features/street-leonida/leonida-coordinates';
++import { POI_TYPES, isKnownPoiId } from '../domain/poi';
++import { normalizeSearch } from '../domain/filter';
++import { cellNumber, cellText, type FlatRecord, type ParsedFile, type RecordTable } from './parse';
++import {
++  IDENTITY_TRANSFORM,
++  IMPORT_LIMITS,
++  type CategoryTarget,
++  type CoordTransform,
++  type FieldMapping,
++  type ImportedItem,
++  type MappingConfig,
++} from './schema';
++
++/** Where the community map actually has land; default target for "stretch to area". */
++export const COVERAGE_BOUNDS = Object.freeze({ west: -11000, east: 4000, south: -8000, north: 11008 });
++
++const FIELD_HINTS: Record<keyof FieldMapping, RegExp[]> = {
++  id: [/^(?:id|_id|uuid|guid|slug|key|__key|marker_?id|location_?id)$/i, /(?:^|[._])id$/i],
++  title: [/^(?:title|name|label|display_?name|ingameaddress|c0)$/i, /(?:title|name|label)$/i],
++  description: [/^(?:description|desc|text|notes?|details?|body|content|where|info|hint)$/i, /description|notes?$/i],
++  category: [
++    /^(?:category|type|kind|group|layer|class|category_?name|category_?title|marker_?type|icon)$/i,
++    /^\^\.(?:title|name|label|category)$/i,
++    /category(?:\.(?:title|name))?$|categoryid$|category_id$|type$/i,
++  ],
++  subcategory: [/^(?:subcategory|sub_?category|subtype|sub_?type|set|model|variant)$/i],
++  x: [
++    /^(?:x|lng|lon|long|longitude|pos_?x|coord_?x|geometry\.x|left|east|easting)$/i,
++    /(?:^|[._])(?:x|lng|lon|longitude)$/i,
++    /(?:position|pos|coordinates?|coords?|location|point|latlng|ingamecoordinates|c1)\.(?:x|0|lng|lon)$/i,
++  ],
++  y: [
++    /^(?:y|lat|latitude|pos_?y|coord_?y|geometry\.y|top|north|northing)$/i,
++    /(?:^|[._])(?:y|lat|latitude)$/i,
++    /(?:position|pos|coordinates?|coords?|location|point|latlng|ingamecoordinates|c1)\.(?:y|1|lat)$/i,
++  ],
++  source: [/^(?:source|origin|dataset)$/i],
++};
++
++function sample(table: RecordTable, field: string, limit = 300): FlatRecord[keyof FlatRecord][] {
++  const out: FlatRecord[keyof FlatRecord][] = [];
++  for (const record of table.records) {
++    const value = record[field];
++    if (value !== undefined && value !== null && value !== '') out.push(value);
++    if (out.length >= limit) break;
++  }
++  return out;
++}
++
++function numericShare(table: RecordTable, field: string): number {
++  const values = sample(table, field, 200);
++  if (!values.length) return 0;
++  return values.filter((value) => cellNumber(value) !== null).length / values.length;
++}
++
++/** Best column per target field, by name first and by content as a tie-breaker. */
++export function guessFields(table: RecordTable): FieldMapping {
++  const pick = (target: keyof FieldMapping, accept: (field: string) => boolean): string => {
++    for (const pattern of FIELD_HINTS[target]) {
++      const match = table.fields.find((field) => pattern.test(field) && accept(field));
++      if (match) return match;
++    }
++    return '';
++  };
++  const numeric = (field: string) => numericShare(table, field) > 0.9;
++  const textual = (field: string) => numericShare(table, field) < 0.5;
++  const x = pick('x', numeric);
++  const y = pick('y', (field) => numeric(field) && field !== x);
++  const title = pick('title', textual);
++  return {
++    id: pick('id', () => true),
++    title,
++    description: pick('description', (field) => textual(field) && field !== title),
++    category: pick('category', (field) => field !== title),
++    subcategory: pick('subcategory', (field) => field !== title),
++    x,
++    y,
++    source: pick('source', textual),
++  };
++}
++
++/** How promising a table is as "the marker list": needs coordinates, rewards names and size. */
++export function scoreTable(table: RecordTable): number {
++  const fields = guessFields(table);
++  if (!fields.x || !fields.y) return 0;
++  return (
++    Math.log10(table.records.length + 1) * 10 +
++    (fields.title ? 8 : 0) +
++    (fields.category ? 6 : 0) +
++    (fields.id ? 2 : 0)
++  );
++}
++
++export function bestTable(parsed: ParsedFile): RecordTable {
++  return [...parsed.tables].sort((a, b) => scoreTable(b) - scoreTable(a))[0]!;
++}
++
++/**
++ * Many map exports store `category_id: 17` and keep the names in a second list
++ * (`categories: [{ id: 17, title: "Weapons" }]`). Find that list and return id → name.
++ */
++export function categoryLookup(
++  parsed: ParsedFile,
++  table: RecordTable,
++  field: string,
++): Map<string, string> | null {
++  if (!field) return null;
++  const values = new Set(sample(table, field, 2000).map((value) => String(value)));
++  if (!values.size) return null;
++  let best: Map<string, string> | null = null;
++  let bestShare = 0.7;
++  for (const candidate of parsed.tables) {
++    if (candidate === table || candidate.records.length > 5000) continue;
++    const idField = ['id', '__key', 'slug', 'key'].find((name) => candidate.fields.includes(name));
++    const nameField = ['title', 'name', 'label', 'display_name'].find((name) =>
++      candidate.fields.includes(name),
++    );
++    if (!idField || !nameField) continue;
++    const lookup = new Map<string, string>();
++    for (const record of candidate.records) {
++      const id = cellText(record[idField]);
++      const name = cellText(record[nameField]);
++      if (id && name) lookup.set(id, name);
++    }
++    let hits = 0;
++    for (const value of values) if (lookup.has(value)) hits++;
++    const share = hits / values.size;
++    if (share > bestShare) {
++      bestShare = share;
++      best = lookup;
++    }
++  }
++  return best;
++}
++
++/** Keyword → built-in type, for a first proposal the player can correct. */
++const CATEGORY_KEYWORDS: [RegExp, string][] = [
++  [/hidden ?package|verstecktes paket/i, 'package'],
++  [/loot ?box|payphone/i, 'loot'],
++  [/scoop/i, 'scoop'],
++  [/meteor/i, 'meteorite'],
++  [/doubloon|dublone|treasure|schatz|relic/i, 'treasure'],
++  [/watch|uhr\b/i, 'watch'],
++  [/street ?art|mural|graffiti/i, 'streetart'],
++  [/bottle|flaschenpost/i, 'bottle'],
++  [/playlist/i, 'playlist'],
++  [/book ?swap/i, 'bookswap'],
++  [/under the bridge|bridge|br(?:ü|ue)cke/i, 'bridge'],
++  [/knife ?flight/i, 'knife'],
++  [/base ?jump|parachut|fallschirm/i, 'basejump'],
++  [/random ?event|encounter|zufall/i, 'event'],
++  [/fishing|angel/i, 'fishing'],
++  [/arcade|pool ?table|billard|mini ?golf/i, 'arcade'],
++  [/shooting ?range|schie(?:ß|ss)stand/i, 'range'],
++  [/gang|operation|compound/i, 'gang'],
++  [/kitty/i, 'kittylab'],
++  [/helipad/i, 'helipad'],
++  [/charger|ladestation/i, 'charger'],
++  [/\batm\b|geldautomat/i, 'atm'],
++  [/spawn/i, 'vehicle-spawn'],
++  [/race|rennen|car ?meet|drone/i, 'race'],
++  [/flamingo/i, 'flamingo'],
++  [/card|karte/i, 'card'],
++  [/waink|scan|selfie|photo ?op/i, 'waink'],
++  [/magazin|book|comic|buch/i, 'magazine'],
++  [/underwater|wreck|unterwasser|wrack|dive|tauch/i, 'underwater'],
++  [/meditat/i, 'meditation'],
++  [/hoop|basketball/i, 'hoop'],
++  [/stunt|jump|sprung|knife ?flight|under the bridge/i, 'stunt'],
++  [/weapon|waffe|gun|rifle|pistol|melee|armor|r(?:ü|ue)stung|ammo|munition/i, 'weapon'],
++  [/vehicle|fahrzeug|car\b|cars\b|auto|bike|boat|boot|heli|plane|aircraft|motorcycle|wyman/i, 'vehicle'],
++  [/animal|tier|wildlife|creature|hunting|jagd|fish/i, 'animal'],
++  [/easter|secret|geheim|myster|ufo|ghost|alien/i, 'easter-egg'],
++  [/mission|activity|aktivit|stranger|freak|side ?quest|race\b|rennen|trial|challenge|encounter|event/i, 'mission'],
++  [/safe\b|tresor|code|keypad/i, 'safe'],
++  [/money|geld|loot|cash|stash|beute|treasure|schatz|package|paket/i, 'money'],
++  [/ammu/i, 'ammunation'],
++  [/payday|loan|kredit/i, 'loans'],
++  [/bank/i, 'bank'],
++  [/jewel|juwel/i, 'jewels'],
++  [/pawn|pfand/i, 'pawn'],
++  [/convenience|24 ?\/? ?7|kiosk|liquor store/i, 'convenience'],
++  [/pay ?'?n'? ?spray|respray/i, 'paynspray'],
++  [/mod ?shop|tuning|customs/i, 'modshop'],
++  [/garage/i, 'garage'],
++  [/car ?wash/i, 'carwash'],
++  [/safe ?house|property|apartment|unterschlupf/i, 'safehouse'],
++  [/gas|fuel|tankstelle/i, 'gas'],
++  [/police|polizei|sheriff/i, 'police'],
++  [/hospital|clinic|pharmacy|kranken/i, 'hospital'],
++  [/hotel|motel/i, 'hotel'],
++  [/bar\b|club|nightlife/i, 'bar'],
++  [/food|restaurant|diner|burger|pizza|essen|snack|vending/i, 'food'],
++  [/cloth|kleidung|fashion|shoes|schuhe/i, 'clothing'],
++  [/barber|hair|friseur/i, 'barber'],
++  [/tattoo/i, 'tattoo'],
++  [/shop|store|laden|market/i, 'store'],
++  [/airport|flughafen/i, 'airport'],
++  [/marina|dock|harbo/i, 'marina'],
++  [/bus|train|metro|station|bahn/i, 'transit'],
++  [/landmark|sehensw|viewpoint|monument/i, 'sight'],
++  [/collectible|collectable|sammel|pickup|item/i, 'collectible'],
++];
++
++const ICON_PALETTE = ['📍', '🎒', '🧩', '🎯', '🗝️', '🧪', '📦', '🎲', '🧭', '🪪', '🛠️', '🧨', '🎟️', '🪙', '📻'];
++
++export function iconFor(index: number): string {
++  return ICON_PALETTE[index % ICON_PALETTE.length]!;
++}
++
++export function guessCategoryTarget(foreign: string, index: number): CategoryTarget {
++  const exact = POI_TYPES.find(
++    (type) => type.id === foreign || type.name.toLowerCase() === foreign.toLowerCase(),
++  );
++  if (exact) return { kind: 'type', id: exact.id };
++  if (isKnownPoiId(foreign)) return { kind: 'type', id: foreign };
++  for (const [pattern, id] of CATEGORY_KEYWORDS) if (pattern.test(foreign)) return { kind: 'type', id };
++  return { kind: 'new', name: foreign.slice(0, 40), icon: iconFor(index) };
++}
++
++/** Distinct foreign category values with counts, most frequent first. */
++export function categoryValues(
++  table: RecordTable,
++  field: string,
++  lookup: Map<string, string> | null,
++): { value: string; count: number }[] {
++  if (!field) return [];
++  const counts = new Map<string, number>();
++  for (const record of table.records) {
++    const raw = cellText(record[field]);
++    const value = (lookup?.get(raw) ?? raw) || '—';
++    counts.set(value, (counts.get(value) ?? 0) + 1);
++  }
++  return [...counts.entries()]
++    .map(([value, count]) => ({ value, count }))
++    .sort((a, b) => b.count - a.count);
++}
++
++export function customCategoryId(name: string): string {
++  const slug = normalizeSearch(name)
++    .replace(/[^a-z0-9]+/g, '-')
++    .replace(/^-+|-+$/g, '')
++    .slice(0, 36);
++  return `c-${slug || 'kategorie'}`;
++}
++
++// ───────────────────────── coordinates ─────────────────────────
++
++export function applyTransform(transform: CoordTransform, x: number, y: number): { x: number; y: number } {
++  const u = transform.swap ? y : x;
++  const v = transform.swap ? x : y;
++  return { x: transform.ax * u + transform.bx, y: transform.ay * v + transform.by };
++}
++
++export function inBounds(point: { x: number; y: number }): boolean {
++  return (
++    point.x >= CANONICAL_BOUNDS.west &&
++    point.x <= CANONICAL_BOUNDS.east &&
++    point.y >= CANONICAL_BOUNDS.south &&
++    point.y <= CANONICAL_BOUNDS.north
++  );
++}
++
++export interface Extent {
++  minX: number;
++  maxX: number;
++  minY: number;
++  maxY: number;
++}
++
++export function sourceExtent(table: RecordTable, fields: FieldMapping): Extent | null {
++  let minX = Infinity;
++  let maxX = -Infinity;
++  let minY = Infinity;
++  let maxY = -Infinity;
++  for (const record of table.records) {
++    const x = cellNumber(record[fields.x]);
++    const y = cellNumber(record[fields.y]);
++    if (x === null || y === null) continue;
++    if (x < minX) minX = x;
++    if (x > maxX) maxX = x;
++    if (y < minY) minY = y;
++    if (y > maxY) maxY = y;
++  }
++  return Number.isFinite(minX) ? { minX, maxX, minY, maxY } : null;
++}
++
++/** Stretch a source rectangle onto a target rectangle (optionally mirrored vertically). */
++export function boundsTransform(
++  source: Extent,
++  target: { west: number; east: number; south: number; north: number },
++  flipY: boolean,
++  swap = false,
++): CoordTransform {
++  const sx = swap ? { min: source.minY, max: source.maxY } : { min: source.minX, max: source.maxX };
++  const sy = swap ? { min: source.minX, max: source.maxX } : { min: source.minY, max: source.maxY };
++  const spanX = sx.max - sx.min || 1;
++  const spanY = sy.max - sy.min || 1;
++  const ax = (target.east - target.west) / spanX;
++  const ay = ((flipY ? -1 : 1) * (target.north - target.south)) / spanY;
++  return {
++    mode: 'bounds',
++    swap,
++    ax,
++    bx: target.west - ax * sx.min,
++    ay,
++    by: (flipY ? target.north : target.south) - ay * sy.min,
++  };
++}
++
++/**
++ * First guess without any reference points:
++ * - values already inside the game frame and spread like it → identity
++ * - 0…1 (normalised image coordinates, y down) → stretch over the land coverage
++ * - anything else (pixels, lat/lng of a tile map) → stretch its own extent over the coverage
++ */
++export function guessTransform(table: RecordTable, fields: FieldMapping): CoordTransform {
++  const extent = sourceExtent(table, fields);
++  if (!extent) return IDENTITY_TRANSFORM;
++  const spanX = extent.maxX - extent.minX;
++  const spanY = extent.maxY - extent.minY;
++  const insideGame =
++    extent.minX >= CANONICAL_BOUNDS.west &&
++    extent.maxX <= CANONICAL_BOUNDS.east &&
++    extent.minY >= CANONICAL_BOUNDS.south &&
++    extent.maxY <= CANONICAL_BOUNDS.north;
++  if (insideGame && (spanX > 400 || spanY > 400)) return IDENTITY_TRANSFORM;
++  if (extent.minX >= 0 && extent.maxX <= 1 && extent.minY >= 0 && extent.maxY <= 1)
++    return boundsTransform({ minX: 0, maxX: 1, minY: 0, maxY: 1 }, CANONICAL_BOUNDS, true);
++  // Leaflet-style lat/lng (y up) vs. pixel coordinates (y down): negative latitudes hint at y up.
++  const yDown = extent.minY >= 0;
++  return boundsTransform(extent, COVERAGE_BOUNDS, yDown);
++}
++
++export interface ReferencePair {
++  /** Source coordinates as read from the file (before any transform). */
++  sx: number;
++  sy: number;
++  /** Known game coordinates of the same place. */
++  gx: number;
++  gy: number;
++  label: string;
++}
++
++function fitAxis(pairs: { s: number; g: number }[]): { a: number; b: number; rms: number } | null {
++  const n = pairs.length;
++  if (n < 2) return null;
++  let sumS = 0;
++  let sumG = 0;
++  for (const pair of pairs) {
++    sumS += pair.s;
++    sumG += pair.g;
++  }
++  const meanS = sumS / n;
++  const meanG = sumG / n;
++  let cov = 0;
++  let varS = 0;
++  for (const pair of pairs) {
++    cov += (pair.s - meanS) * (pair.g - meanG);
++    varS += (pair.s - meanS) ** 2;
++  }
++  if (varS < 1e-12) return null;
++  const a = cov / varS;
++  const b = meanG - a * meanS;
++  let error = 0;
++  for (const pair of pairs) error += (a * pair.s + b - pair.g) ** 2;
++  return { a, b, rms: Math.sqrt(error / n) };
++}
++
++export interface Calibration {
++  transform: CoordTransform;
++  /** Root-mean-square error in game units over the pairs that were kept. */
++  rms: number;
++  used: number;
++  total: number;
++}
++
++/** Least-squares fit of scale + offset per axis; tries both axis orders, drops outliers once. */
++export function calibrate(pairs: ReferencePair[]): Calibration | null {
++  if (pairs.length < 2) return null;
++  const attempt = (subset: ReferencePair[], swap: boolean) => {
++    const fx = fitAxis(subset.map((pair) => ({ s: swap ? pair.sy : pair.sx, g: pair.gx })));
++    const fy = fitAxis(subset.map((pair) => ({ s: swap ? pair.sx : pair.sy, g: pair.gy })));
++    if (!fx || !fy) return null;
++    const transform: CoordTransform = { mode: 'calibrated', swap, ax: fx.a, bx: fx.b, ay: fy.a, by: fy.b };
++    return { transform, rms: Math.hypot(fx.rms, fy.rms) };
++  };
++  const fitBest = (subset: ReferencePair[]) => {
++    const options = [attempt(subset, false), attempt(subset, true)].filter(
++      (option): option is NonNullable<typeof option> => option !== null,
++    );
++    return options.sort((a, b) => a.rms - b.rms)[0] ?? null;
++  };
++  let subset = pairs;
++  let fit = fitBest(subset);
++  if (!fit) return null;
++  if (pairs.length >= 6) {
++    const residual = (pair: ReferencePair) => {
++      const point = applyTransform(fit!.transform, pair.sx, pair.sy);
++      return Math.hypot(point.x - pair.gx, point.y - pair.gy);
++    };
++    const sorted = pairs.map(residual).sort((a, b) => a - b);
++    const median = sorted[Math.floor(sorted.length / 2)]!;
++    const kept = pairs.filter((pair) => residual(pair) <= Math.max(median * 3, 25));
++    if (kept.length >= 4 && kept.length < pairs.length) {
++      const refit = fitBest(kept);
++      if (refit) {
++        fit = refit;
++        subset = kept;
++      }
++    }
++  }
++  return { transform: fit.transform, rms: fit.rms, used: subset.length, total: pairs.length };
++}
++
++export interface KnownPlace {
++  id: string;
++  title: string;
++  x: number;
++  y: number;
++}
++
++function matchKey(title: string): string {
++  return normalizeSearch(title.split(',')[0] ?? '').replace(/[^a-z0-9]+/g, ' ').trim();
++}
++
++/**
++ * Reference pairs without any manual work: records whose id carries a GTADB id (`lm-l2872`,
++ * `L2872`) or whose name is unique and equals a unique known place name.
++ */
++export function autoReferencePairs(
++  table: RecordTable,
++  fields: FieldMapping,
++  known: KnownPlace[],
++): ReferencePair[] {
++  const byId = new Map(known.map((place) => [place.id.toUpperCase(), place]));
++  const nameCounts = new Map<string, number>();
++  const byName = new Map<string, KnownPlace>();
++  for (const place of known) {
++    const key = matchKey(place.title);
++    if (key.length < 5) continue;
++    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
++    byName.set(key, place);
++  }
++  const ownNames = new Map<string, number>();
++  if (fields.title)
++    for (const record of table.records) {
++      const key = matchKey(cellText(record[fields.title]));
++      if (key) ownNames.set(key, (ownNames.get(key) ?? 0) + 1);
++    }
++  const pairs: ReferencePair[] = [];
++  for (const record of table.records) {
++    const sx = cellNumber(record[fields.x]);
++    const sy = cellNumber(record[fields.y]);
++    if (sx === null || sy === null) continue;
++    let match: KnownPlace | undefined;
++    const idMatch = /(?:^|[^a-z0-9])l(\d{1,6})$/i.exec(cellText(record[fields.id]));
++    if (idMatch) match = byId.get(`L${idMatch[1]}`);
++    if (!match && fields.title) {
++      const key = matchKey(cellText(record[fields.title]));
++      if (key.length >= 5 && nameCounts.get(key) === 1 && ownNames.get(key) === 1) match = byName.get(key);
++    }
++    if (match) pairs.push({ sx, sy, gx: match.x, gy: match.y, label: match.title });
++    if (pairs.length >= 4000) break;
++  }
++  return pairs;
++}
++
++// ───────────────────────── apply ─────────────────────────
++
++function hashText(text: string): string {
++  // FNV-1a, two rounds for 64 bits of spread; ids only need to be stable, not secret.
++  let a = 0x811c9dc5;
++  let b = 0x01000193;
++  for (let i = 0; i < text.length; i++) {
++    const code = text.charCodeAt(i);
++    a = Math.imul(a ^ code, 0x01000193);
++    b = Math.imul(b ^ code, 0x811c9dc5) ^ (a >>> 13);
++  }
++  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
++}
++
++/** Ids must be safe inside place ids (letters, digits, `_-`, ≤ 80 chars). */
++export function safeItemId(raw: string): string {
++  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
++  if (cleaned && cleaned.length <= 80 && cleaned === raw.trim()) return cleaned;
++  if (cleaned && cleaned.length <= 60) return `${cleaned}-${hashText(raw).slice(0, 6)}`;
++  return `h${hashText(raw)}`;
++}
++
++export function sourceSlug(name: string): string {
++  const slug = normalizeSearch(name)
++    .replace(/\.[a-z0-9]{2,7}$/, '')
++    .replace(/[^a-z0-9]+/g, '-')
++    .replace(/^-+|-+$/g, '')
++    .slice(0, 24)
++    .replace(/-+$/, '');
++  return slug || 'import';
++}
++
++export interface ApplyResult {
++  items: ImportedItem[];
++  /** New own categories that have to exist before the items are shown. */
++  newCategories: { id: string; name: string; icon: string }[];
++  stats: {
++    records: number;
++    imported: number;
++    noCoordinates: number;
++    outOfBounds: number;
++    skippedCategory: number;
++    duplicates: number;
++  };
++}
++
++export function applyMapping(
++  parsed: ParsedFile,
++  table: RecordTable,
++  config: MappingConfig,
++  sourceId: string,
++): ApplyResult {
++  const { fields, transform } = config;
++  const lookup = categoryLookup(parsed, table, fields.category);
++  const stats = {
++    records: table.records.length,
++    imported: 0,
++    noCoordinates: 0,
++    outOfBounds: 0,
++    skippedCategory: 0,
++    duplicates: 0,
++  };
++  const newCategories = new Map<string, { id: string; name: string; icon: string }>();
++  const items = new Map<string, ImportedItem>();
++  const mapped = new Set(Object.values(fields).filter(Boolean));
++  for (const record of table.records) {
++    if (items.size >= IMPORT_LIMITS.items) break;
++    const sx = cellNumber(record[fields.x]);
++    const sy = cellNumber(record[fields.y]);
++    if (sx === null || sy === null) {
++      stats.noCoordinates++;
++      continue;
++    }
++    const point = applyTransform(transform, sx, sy);
++    if (!inBounds(point)) {
++      stats.outOfBounds++;
++      continue;
++    }
++    const rawCategory = cellText(record[fields.category]);
++    const foreign = (lookup?.get(rawCategory) ?? rawCategory) || '—';
++    const target = (fields.category ? config.categories[foreign] : undefined) ?? config.fallback;
++    if (target.kind === 'skip') {
++      stats.skippedCategory++;
++      continue;
++    }
++    let category: string;
++    if (target.kind === 'type') category = target.id;
++    else {
++      category = customCategoryId(target.name);
++      if (!newCategories.has(category))
++        newCategories.set(category, { id: category, name: target.name, icon: target.icon });
++    }
++    const title =
++      cellText(record[fields.title]).slice(0, IMPORT_LIMITS.title) ||
++      (foreign !== '—' ? foreign.slice(0, IMPORT_LIMITS.title) : 'Marker');
++    const x = Math.round(point.x * 10) / 10;
++    const y = Math.round(point.y * 10) / 10;
++    const rawId = cellText(record[fields.id]);
++    const perRecordSource = cellText(record[fields.source]);
++    const id = safeItemId(
++      rawId
++        ? perRecordSource
++          ? `${perRecordSource}-${rawId}`
++          : rawId
++        : // No id in the file: position + title identify the marker across re-imports.
++          `h${hashText(`${title}|${Math.round(x)}|${Math.round(y)}`)}`,
++    );
++    const meta: Record<string, string> = {};
++    if (fields.category && foreign !== '—') meta.Kategorie = foreign.slice(0, IMPORT_LIMITS.metaValue);
++    for (const field of table.fields) {
++      if (Object.keys(meta).length >= IMPORT_LIMITS.metaKeys) break;
++      if (mapped.has(field) || field === '__key') continue;
++      const value = cellText(record[field]);
++      if (value) meta[field.replace(/^\^\./, '')] = value.slice(0, IMPORT_LIMITS.metaValue);
++    }
++    const key = `${sourceId}:${id}`;
++    if (items.has(key)) stats.duplicates++;
++    items.set(key, {
++      key,
++      sourceId,
++      id,
++      category,
++      ...(cellText(record[fields.subcategory])
++        ? { subcategory: cellText(record[fields.subcategory]).slice(0, 80) }
++        : {}),
++      title,
++      description: cellText(record[fields.description]).slice(0, IMPORT_LIMITS.description),
++      x,
++      y,
++      meta,
++    });
++  }
++  stats.imported = items.size;
++  return { items: [...items.values()], newCategories: [...newCategories.values()], stats };
++}
++
++/** A complete first proposal for a freshly parsed file. */
++export function proposeMapping(parsed: ParsedFile, table: RecordTable): MappingConfig {
++  const fields = guessFields(table);
++  const lookup = categoryLookup(parsed, table, fields.category);
++  const categories: Record<string, CategoryTarget> = {};
++  categoryValues(table, fields.category, lookup)
++    .slice(0, 400)
++    .forEach(({ value }, index) => (categories[value] = guessCategoryTarget(value, index)));
++  return {
++    table: table.path,
++    fields,
++    transform: guessTransform(table, fields),
++    categories,
++    fallback: { kind: 'type', id: 'collectible' },
++  };
++}
+diff --git a/src/imports/parse.ts b/src/imports/parse.ts
+new file mode 100644
+index 0000000..93f4f7b
+--- /dev/null
++++ b/src/imports/parse.ts
+@@ -0,0 +1,314 @@
++/**
++ * Turns an arbitrary JSON / GeoJSON / CSV text into flat record tables.
++ *
++ * Nothing here knows about game coordinates or categories: the result is a list of
++ * candidate tables (arrays of flat records) the mapping step can work with. This is
++ * what makes "any file from DevTools, a mod's data folder or another map's export"
++ * importable without a dedicated parser per site.
++ */
++
++export type Cell = string | number | boolean | null;
++export type FlatRecord = Record<string, Cell>;
++
++export interface RecordTable {
++  /** Where the table sits in the file, e.g. `props.pageProps.locations` ("" = top level). */
++  path: string;
++  records: FlatRecord[];
++  /** Column names, most frequently filled first. */
++  fields: string[];
++}
++
++export interface ParsedFile {
++  format: 'json' | 'geojson' | 'csv';
++  tables: RecordTable[];
++  /** Parsed JSON root (undefined for CSV); presets may inspect it. */
++  root?: unknown;
++}
++
++const MAX_DEPTH = 9;
++const MAX_TABLES = 40;
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  return typeof value === 'object' && value !== null && !Array.isArray(value);
++}
++
++function isScalar(value: unknown): value is Cell {
++  return (
++    value === null ||
++    typeof value === 'string' ||
++    typeof value === 'number' ||
++    typeof value === 'boolean'
++  );
++}
++
++/** Flatten one record: nested objects become `a.b`, short scalar arrays `a.0`, `a.1`. */
++export function flattenRecord(input: unknown, prefix = '', out: FlatRecord = {}, depth = 0): FlatRecord {
++  if (Array.isArray(input)) {
++    // Tuples (GTADB style) and coordinate pairs.
++    input.slice(0, 24).forEach((value, index) => {
++      const key = prefix ? `${prefix}.${index}` : `c${index}`;
++      if (isScalar(value)) out[key] = value;
++      else if (depth < 3) flattenRecord(value, key, out, depth + 1);
++    });
++    return out;
++  }
++  if (!isPlainObject(input)) {
++    if (isScalar(input)) out[prefix || 'value'] = input;
++    return out;
++  }
++  for (const [name, value] of Object.entries(input)) {
++    const key = prefix ? `${prefix}.${name}` : name;
++    if (isScalar(value)) out[key] = value;
++    else if (Array.isArray(value)) {
++      if (value.length <= 4 && value.every(isScalar)) {
++        value.forEach((item, index) => (out[`${key}.${index}`] = item));
++      } else if (value.every((item) => typeof item === 'string') && value.length <= 30) {
++        out[key] = (value as string[]).join(', ');
++      }
++      // Arrays of objects are tables of their own; the walker finds them.
++    } else if (depth < 3) flattenRecord(value, key, out, depth + 1);
++  }
++  return out;
++}
++
++function tableFrom(path: string, records: FlatRecord[]): RecordTable {
++  const filled = new Map<string, number>();
++  for (const record of records)
++    for (const [key, value] of Object.entries(record))
++      if (value !== null && value !== '') filled.set(key, (filled.get(key) ?? 0) + 1);
++  const fields = [...filled.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
++  return { path, records, fields };
++}
++
++function looksLikeRecords(list: unknown[]): boolean {
++  if (!list.length) return false;
++  const sample = list.slice(0, 50);
++  const objects = sample.filter((item) => isPlainObject(item) || Array.isArray(item)).length;
++  return objects / sample.length >= 0.6;
++}
++
++/** Scalar fields of a parent object, offered to its child records as `^.name`. */
++function parentFields(parent: Record<string, unknown>): FlatRecord {
++  const out: FlatRecord = {};
++  for (const [name, value] of Object.entries(parent)) if (isScalar(value)) out[`^.${name}`] = value;
++  return out;
++}
++
++function walk(node: unknown, path: string, depth: number, tables: RecordTable[]): void {
++  if (depth > MAX_DEPTH || tables.length >= MAX_TABLES) return;
++  if (Array.isArray(node)) {
++    if (looksLikeRecords(node)) {
++      tables.push(tableFrom(path, node.map((item) => flattenRecord(item))));
++      // Grouped data: [{ title: "Weapons", locations: [...] }, …] → one merged child table.
++      const objects = node.filter(isPlainObject);
++      const childKeys = new Map<string, number>();
++      for (const item of objects.slice(0, 200))
++        for (const [key, value] of Object.entries(item))
++          if (Array.isArray(value) && value.length && looksLikeRecords(value))
++            childKeys.set(key, (childKeys.get(key) ?? 0) + 1);
++      for (const [key] of childKeys) {
++        const merged: FlatRecord[] = [];
++        for (const item of objects) {
++          const children = item[key];
++          if (!Array.isArray(children)) continue;
++          const inherited = parentFields(item);
++          for (const child of children) merged.push({ ...inherited, ...flattenRecord(child) });
++        }
++        if (merged.length) tables.push(tableFrom(`${path}[].${key}`, merged));
++        // Two levels of grouping (groups → categories → locations).
++        const grand = new Map<string, FlatRecord[]>();
++        for (const item of objects) {
++          const children = item[key];
++          if (!Array.isArray(children)) continue;
++          for (const child of children) {
++            if (!isPlainObject(child)) continue;
++            for (const [childKey, value] of Object.entries(child)) {
++              if (!Array.isArray(value) || !value.length || !looksLikeRecords(value)) continue;
++              const inherited = { ...parentFields(item), ...parentFields(child) };
++              const bucket = grand.get(childKey) ?? [];
++              for (const leaf of value) bucket.push({ ...inherited, ...flattenRecord(leaf) });
++              grand.set(childKey, bucket);
++            }
++          }
++        }
++        for (const [childKey, records] of grand)
++          tables.push(tableFrom(`${path}[].${key}[].${childKey}`, records));
++      }
++      return;
++    }
++    node.slice(0, 20).forEach((item, index) => walk(item, `${path}[${index}]`, depth + 1, tables));
++    return;
++  }
++  if (!isPlainObject(node)) return;
++  const entries = Object.entries(node);
++  // A dictionary of records keyed by id: { "L1": {...}, "L2": [...] }.
++  const values = entries.map(([, value]) => value);
++  if (entries.length >= 3 && looksLikeRecords(values) && values.every((v) => !isScalar(v))) {
++    const firstKeys = (item: unknown) =>
++      isPlainObject(item) ? Object.keys(item).slice(0, 6).join('|') : Array.isArray(item) ? `#${item.length}` : '';
++    const shape = firstKeys(values[0]);
++    const similar = values.slice(0, 30).filter((item) => firstKeys(item) === shape).length;
++    if (similar >= Math.min(values.length, 30) * 0.6) {
++      tables.push(
++        tableFrom(
++          path,
++          entries.map(([key, value]) => ({ __key: key, ...flattenRecord(value) })),
++        ),
++      );
++      return;
++    }
++  }
++  for (const [key, value] of entries)
++    if (!isScalar(value)) walk(value, path ? `${path}.${key}` : key, depth + 1, tables);
++}
++
++function geoJsonTable(root: Record<string, unknown>): RecordTable | null {
++  const features = root.type === 'FeatureCollection' ? root.features : root.type === 'Feature' ? [root] : null;
++  if (!Array.isArray(features)) return null;
++  const records: FlatRecord[] = [];
++  for (const feature of features) {
++    if (!isPlainObject(feature)) continue;
++    const geometry = feature.geometry;
++    if (!isPlainObject(geometry)) continue;
++    const record = flattenRecord(feature.properties ?? {});
++    if (feature.id !== undefined && isScalar(feature.id) && record.id === undefined) record.id = feature.id;
++    let point: unknown = null;
++    if (geometry.type === 'Point') point = geometry.coordinates;
++    else if (geometry.type === 'MultiPoint' && Array.isArray(geometry.coordinates))
++      point = geometry.coordinates[0];
++    else if (geometry.type === 'Polygon' && Array.isArray(geometry.coordinates)) {
++      // Areas import as their centre point.
++      const ring = geometry.coordinates[0];
++      if (Array.isArray(ring) && ring.length) {
++        let sx = 0;
++        let sy = 0;
++        let n = 0;
++        for (const vertex of ring)
++          if (Array.isArray(vertex) && typeof vertex[0] === 'number' && typeof vertex[1] === 'number') {
++            sx += vertex[0];
++            sy += vertex[1];
++            n++;
++          }
++        if (n) point = [sx / n, sy / n];
++      }
++    }
++    if (!Array.isArray(point) || typeof point[0] !== 'number' || typeof point[1] !== 'number') continue;
++    record['geometry.x'] = point[0];
++    record['geometry.y'] = point[1];
++    records.push(record);
++  }
++  return records.length ? tableFrom('features', records) : null;
++}
++
++/** RFC-4180-style CSV with delimiter sniffing (comma, semicolon, tab, pipe). */
++export function parseCsv(text: string): RecordTable {
++  const firstLine = text.slice(0, text.search(/\r?\n/) === -1 ? text.length : text.search(/\r?\n/));
++  const delimiter =
++    [',', ';', '\t', '|']
++      .map((candidate) => ({ candidate, count: firstLine.split(candidate).length }))
++      .sort((a, b) => b.count - a.count)[0]?.candidate ?? ',';
++  const rows: string[][] = [];
++  let row: string[] = [];
++  let field = '';
++  let quoted = false;
++  for (let i = 0; i < text.length; i++) {
++    const char = text[i]!;
++    if (quoted) {
++      if (char === '"') {
++        if (text[i + 1] === '"') {
++          field += '"';
++          i++;
++        } else quoted = false;
++      } else field += char;
++    } else if (char === '"' && field === '') quoted = true;
++    else if (char === delimiter) {
++      row.push(field);
++      field = '';
++    } else if (char === '\n' || char === '\r') {
++      if (char === '\r' && text[i + 1] === '\n') i++;
++      row.push(field);
++      field = '';
++      if (row.some((cell) => cell !== '')) rows.push(row);
++      row = [];
++    } else field += char;
++  }
++  row.push(field);
++  if (row.some((cell) => cell !== '')) rows.push(row);
++  const header = (rows.shift() ?? []).map((name, index) => name.trim() || `c${index}`);
++  const decimalComma = delimiter === ';';
++  const records = rows.map((cells) => {
++    const record: FlatRecord = {};
++    header.forEach((name, index) => {
++      const raw = (cells[index] ?? '').trim();
++      if (raw === '') return;
++      const numeric = decimalComma ? raw.replace(',', '.') : raw;
++      record[name] = /^-?\d+(?:\.\d+)?(?:e-?\d+)?$/i.test(numeric) ? Number(numeric) : raw;
++    });
++    return record;
++  });
++  return tableFrom('', records);
++}
++
++/** Saved web pages: pull the JSON out of `<script id="__NEXT_DATA__">` and similar blocks. */
++function extractEmbeddedJson(text: string): string | null {
++  const next = /<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(text);
++  if (next?.[1]) return next[1];
++  const typed = /<script[^>]*type=["']application\/(?:ld\+)?json["'][^>]*>([\s\S]*?)<\/script>/i.exec(text);
++  return typed?.[1] ?? null;
++}
++
++export function parseFile(text: string, fileName = ''): ParsedFile {
++  let body = text.replace(/^\uFEFF/, '').trim();
++  if (!body) throw new Error('The file is empty.');
++  if (body.startsWith('<')) {
++    const embedded = extractEmbeddedJson(body);
++    if (!embedded) throw new Error('This looks like a web page without embedded JSON data.');
++    body = embedded.trim();
++  }
++  // `var data = {...};` / `export default [...]` from a mod's .js data file.
++  if (!/^[[{]/.test(body)) {
++    const start = body.search(/[[{]/);
++    const assigned = /^(?:export\s+default|(?:var|let|const)\s+[\w$]+\s*=|window\.[\w$.]+\s*=|[\w$.]+\s*=)\s*$/.test(
++      body.slice(0, Math.max(start, 0)).trim(),
++    );
++    if (start > 0 && assigned) body = body.slice(start).replace(/;\s*$/, '');
++  }
++  if (/^[[{]/.test(body)) {
++    let root: unknown;
++    try {
++      root = JSON.parse(body);
++    } catch {
++      if (/\.csv$/i.test(fileName)) return { format: 'csv', tables: [parseCsv(body)] };
++      throw new Error('The file is not valid JSON.');
++    }
++    if (isPlainObject(root)) {
++      const geo = geoJsonTable(root);
++      if (geo) return { format: 'geojson', tables: [geo], root };
++    }
++    const tables: RecordTable[] = [];
++    walk(root, '', 0, tables);
++    const usable = tables
++      .filter((table) => table.records.length > 0 && table.fields.length > 1)
++      .sort((a, b) => b.records.length - a.records.length);
++    if (!usable.length) throw new Error('No list of records was found in this file.');
++    return { format: 'json', tables: usable, root };
++  }
++  const csv = parseCsv(body);
++  if (csv.records.length === 0 || csv.fields.length < 2)
++    throw new Error('The file is neither JSON nor a table with a header row.');
++  return { format: 'csv', tables: [csv] };
++}
++
++/** Numeric reading of a cell: numbers pass through, numeric strings are converted. */
++export function cellNumber(value: Cell | undefined): number | null {
++  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
++  if (typeof value !== 'string') return null;
++  const text = value.trim().replace(',', '.');
++  if (!/^-?\d+(?:\.\d+)?(?:e-?\d+)?$/i.test(text)) return null;
++  const number = Number(text);
++  return Number.isFinite(number) ? number : null;
++}
++
++export function cellText(value: Cell | undefined): string {
++  return value === null || value === undefined ? '' : String(value).trim();
++}
+diff --git a/src/imports/presets.ts b/src/imports/presets.ts
+new file mode 100644
+index 0000000..5a6104e
+--- /dev/null
++++ b/src/imports/presets.ts
+@@ -0,0 +1,166 @@
++/**
++ * Parser presets: known file layouts that import without manual mapping.
++ *
++ * A preset recognises a parsed file and returns a ready mapping. To support a new
++ * source, add one object to PRESETS – detect() looks at the tables/root, build()
++ * names the columns, the coordinate transform and the category targets. Everything
++ * a preset proposes stays editable in the import dialog.
++ */
++import type { ParsedFile, RecordTable } from './parse';
++import { bestTable, guessCategoryTarget, guessTransform, proposeMapping } from './mapping';
++import { CANONICAL_BOUNDS } from '../features/street-leonida/leonida-coordinates';
++import { IDENTITY_TRANSFORM, type CategoryTarget, type MappingConfig } from './schema';
++
++export interface PresetMatch {
++  preset: string;
++  /** Shown in the dialog, e.g. "GTA6Maps open dataset". */
++  label: string;
++  table: RecordTable;
++  config: MappingConfig;
++  /** Prefills for the source form. */
++  sourceName?: string;
++  attribution?: string;
++  url?: string;
++  /** Fit the coordinates against known atlas places right after detection. */
++  autoCalibrate?: boolean;
++}
++
++interface Preset {
++  id: string;
++  label: string;
++  detect: (parsed: ParsedFile) => PresetMatch | null;
++}
++
++function has(table: RecordTable, ...fields: string[]): boolean {
++  return fields.every((field) => table.fields.includes(field));
++}
++
++function rootField(parsed: ParsedFile, name: string): unknown {
++  const root = parsed.root;
++  return root && typeof root === 'object' && !Array.isArray(root)
++    ? (root as Record<string, unknown>)[name]
++    : undefined;
++}
++
++const PRESETS: Preset[] = [
++  {
++    // The atlas' own exchange schema: { id, source, category, title, description, x, y, meta }.
++    id: 'leonida-markers',
++    label: 'Leonida Map target schema',
++    detect(parsed) {
++      const table = parsed.tables.find((candidate) => has(candidate, 'category', 'title', 'x', 'y'));
++      if (!table) return null;
++      const declared = rootField(parsed, 'format') === 'leonida-markers';
++      // Without the format tag, only trust it when x/y already are game coordinates.
++      const proposal = proposeMapping(parsed, table);
++      if (!declared && proposal.transform.mode !== 'game') return null;
++      const config: MappingConfig = {
++        ...proposal,
++        fields: {
++          id: table.fields.includes('id') ? 'id' : '',
++          title: 'title',
++          description: table.fields.includes('description') ? 'description' : '',
++          category: 'category',
++          subcategory: table.fields.includes('subcategory') ? 'subcategory' : '',
++          x: 'x',
++          y: 'y',
++          source: table.fields.includes('source') ? 'source' : '',
++        },
++        transform: IDENTITY_TRANSFORM,
++        preset: 'leonida-markers',
++      };
++      const name = rootField(parsed, 'name');
++      return {
++        preset: 'leonida-markers',
++        label: this.label,
++        table,
++        config,
++        sourceName: typeof name === 'string' ? name : undefined,
++      };
++    },
++  },
++  {
++    // github.com/duanhesen/gta6-leonida-map-data (mirror of gta6maps.io/gta-6/map-data), CC BY 4.0.
++    // Normalised 0–1 schematic coordinates; ids like "lm-l2872" carry the GTADB id, which
++    // lets the dialog calibrate the transform against the bundled catalogue.
++    id: 'gta6maps-open',
++    label: 'GTA6Maps open dataset (CC BY 4.0)',
++    detect(parsed) {
++      const table = parsed.tables.find(
++        (candidate) =>
++          has(candidate, 'id', 'name', 'category', 'region', 'x', 'y') &&
++          String(candidate.records[0]?.id ?? '').startsWith('lm-'),
++      );
++      if (!table) return null;
++      const categories: Record<string, CategoryTarget> = {
++        landmarks: { kind: 'type', id: 'sight' },
++        businesses: { kind: 'type', id: 'store' },
++        activities: { kind: 'type', id: 'leisure' },
++      };
++      return {
++        preset: 'gta6maps-open',
++        label: this.label,
++        table,
++        config: {
++          table: table.path,
++          fields: { id: 'id', title: 'name', description: '', category: 'category', subcategory: '', x: 'x', y: 'y', source: '' },
++          // Replaced by the calibration; this is only the fallback (image-style 0–1, y down).
++          transform: {
++            mode: 'bounds',
++            swap: false,
++            ax: CANONICAL_BOUNDS.east - CANONICAL_BOUNDS.west,
++            bx: CANONICAL_BOUNDS.west,
++            ay: -(CANONICAL_BOUNDS.north - CANONICAL_BOUNDS.south),
++            by: CANONICAL_BOUNDS.north,
++          },
++          categories,
++          fallback: { kind: 'type', id: 'sight' },
++          preset: 'gta6maps-open',
++        },
++        sourceName: 'GTA6Maps',
++        attribution: 'GTA6Maps (gta6maps.io) · CC BY 4.0',
++        url: 'https://gta6maps.io/gta-6/map-data',
++        autoCalibrate: true,
++      };
++    },
++  },
++  {
++    id: 'geojson',
++    label: 'GeoJSON',
++    detect(parsed) {
++      if (parsed.format !== 'geojson') return null;
++      const table = parsed.tables[0]!;
++      const proposal = proposeMapping(parsed, table);
++      const fields = { ...proposal.fields, x: 'geometry.x', y: 'geometry.y' };
++      return {
++        preset: 'geojson',
++        label: this.label,
++        table,
++        config: { ...proposal, fields, transform: guessTransform(table, fields), preset: 'geojson' },
++        autoCalibrate: true,
++      };
++    },
++  },
++];
++
++/** The first preset that recognises the file, or a generic proposal for its best table. */
++export function detectPreset(parsed: ParsedFile): PresetMatch {
++  for (const preset of PRESETS) {
++    const match = preset.detect(parsed);
++    if (match) return match;
++  }
++  const table = bestTable(parsed);
++  return {
++    preset: '',
++    label: '',
++    table,
++    config: proposeMapping(parsed, table),
++    autoCalibrate: true,
++  };
++}
++
++export function presetLabels(): string[] {
++  return PRESETS.map((preset) => preset.label);
++}
++
++export { guessCategoryTarget };
+diff --git a/src/imports/schema.ts b/src/imports/schema.ts
+new file mode 100644
+index 0000000..c3408ad
+--- /dev/null
++++ b/src/imports/schema.ts
+@@ -0,0 +1,134 @@
++/**
++ * Marker import: target schema and configuration types.
++ *
++ * Every importer (JSON, GeoJSON, CSV, URL, presets) ends in the same record:
++ * `ImportedItem`. Presets only describe how a foreign file maps onto it, so a
++ * new file format needs a new entry in presets.ts and nothing else.
++ */
++
++/** One imported marker in game coordinates (GTADB units, the atlas' own frame). */
++export interface ImportedItem {
++  /** `${sourceId}:${id}` – the dedupe key; a re-import of the same record replaces it. */
++  key: string;
++  sourceId: string;
++  /** Stable id inside its source (from the file, or a hash of title + position). */
++  id: string;
++  /** POI type id from domain/poi.ts (built-in or own `c-…` category). */
++  category: string;
++  /** Optional finer grouping inside the category (set name, model, shop kind …). */
++  subcategory?: string;
++  title: string;
++  description: string;
++  x: number;
++  y: number;
++  /** Remaining source columns, kept for the detail view (strings only, size-capped). */
++  meta: Record<string, string>;
++}
++
++/** The plain exchange form of the target schema (file preset "leonida-markers"). */
++export interface TargetSchemaRecord {
++  id?: string | number;
++  source?: string;
++  license?: string;
++  category: string;
++  subcategory?: string;
++  title: string;
++  description?: string;
++  x: number;
++  y: number;
++  meta?: Record<string, unknown>;
++}
++
++/** Per-axis affine transform into game coordinates, after an optional axis swap. */
++export interface CoordTransform {
++  /** How the numbers were obtained; only shown in the UI. */
++  mode: 'game' | 'bounds' | 'calibrated' | 'manual';
++  /** Read the source "y" column as horizontal and "x" as vertical. */
++  swap: boolean;
++  ax: number;
++  bx: number;
++  ay: number;
++  by: number;
++}
++
++export const IDENTITY_TRANSFORM: CoordTransform = {
++  mode: 'game',
++  swap: false,
++  ax: 1,
++  bx: 0,
++  ay: 1,
++  by: 0,
++};
++
++/** Which source column feeds which target field. Empty string = not used. */
++export interface FieldMapping {
++  id: string;
++  title: string;
++  description: string;
++  category: string;
++  subcategory: string;
++  x: string;
++  y: string;
++  /** Optional per-record source column; becomes part of the dedupe id. */
++  source: string;
++}
++
++/** Target for one foreign category value. */
++export type CategoryTarget =
++  | { kind: 'type'; id: string }
++  | { kind: 'new'; name: string; icon: string }
++  | { kind: 'skip' };
++
++export interface MappingConfig {
++  /** Path of the record table inside the file ("" for CSV / a top-level array). */
++  table: string;
++  fields: FieldMapping;
++  transform: CoordTransform;
++  /** Foreign category value → target. Missing values use `fallback`. */
++  categories: Record<string, CategoryTarget>;
++  fallback: CategoryTarget;
++  /** Preset that produced this mapping, if any. */
++  preset?: string;
++}
++
++export interface ImportSource {
++  /** Slug used in keys and place ids: [a-z0-9-]{1,24}. */
++  id: string;
++  name: string;
++  /** Free text shown with every marker (site, author, license). */
++  attribution: string;
++  url: string;
++  fileName: string;
++  importedAt: string;
++  updatedAt: string;
++  count: number;
++  /** Saved so "update source" can re-apply the same mapping to a newer file. */
++  mapping: MappingConfig;
++}
++
++export interface CustomCategory {
++  id: string;
++  name: string;
++  icon: string;
++}
++
++/** Full export of everything the import feature stores (own backup format). */
++export interface ImportBackup {
++  format: 'leonida-imports';
++  version: 1;
++  exportedAt: string;
++  sources: ImportSource[];
++  items: ImportedItem[];
++  categories: CustomCategory[];
++  /** Place ids (imported and catalogue places) marked as found. */
++  found: { id: string; at: string }[];
++}
++
++export const IMPORT_LIMITS = Object.freeze({
++  fileBytes: 40 * 1024 * 1024,
++  items: 60_000,
++  title: 200,
++  description: 4_000,
++  metaKeys: 16,
++  metaValue: 300,
++});
+diff --git a/src/imports/store.ts b/src/imports/store.ts
+new file mode 100644
+index 0000000..7aac958
+--- /dev/null
++++ b/src/imports/store.ts
+@@ -0,0 +1,321 @@
++/**
++ * Storage and state for imported markers, own categories and the generic "found" list.
++ *
++ * Kept in its own IndexedDB database so the upstream atlas schema, its strict backup
++ * validation and the 10 000-item limits stay untouched. "Found" is keyed by place id and
++ * lives in a separate table: updating the bundled GTADB catalogue, re-importing a file or
++ * even deleting a source never clears it.
++ */
++import Dexie, { type Table } from 'dexie';
++import { create } from 'zustand';
++import type { Place } from '../domain/types';
++import { CUSTOM_KIND, isKnownPoiId, setCustomPoiTypes } from '../domain/poi';
++import { CANONICAL_BOUNDS } from '../features/street-leonida/leonida-coordinates';
++import {
++  IMPORT_LIMITS,
++  type CustomCategory,
++  type ImportBackup,
++  type ImportedItem,
++  type ImportSource,
++} from './schema';
++
++interface FoundRecord {
++  id: string;
++  at: string;
++}
++interface SettingRecord {
++  key: string;
++  value: unknown;
++}
++
++class ImportDatabase extends Dexie {
++  declare sources: Table<ImportSource, string>;
++  declare items: Table<ImportedItem, string>;
++  declare found: Table<FoundRecord, string>;
++  declare categories: Table<CustomCategory, string>;
++  declare settings: Table<SettingRecord, string>;
++
++  constructor() {
++    super('leonida-imports');
++    this.version(1).stores({
++      sources: 'id',
++      items: 'key, sourceId, category',
++      found: 'id',
++      categories: 'id',
++      settings: 'key',
++    });
++  }
++}
++
++const db = new ImportDatabase();
++
++export const IMPORT_PLACE_PREFIX = 'imp:';
++
++export function importedPlaceId(item: Pick<ImportedItem, 'sourceId' | 'id'>): string {
++  return `${IMPORT_PLACE_PREFIX}${item.sourceId}:${item.id}`;
++}
++
++function itemToPlace(item: ImportedItem, source: ImportSource | undefined): Place {
++  return {
++    id: importedPlaceId(item),
++    title: item.title,
++    description: item.description,
++    category: 'landmark',
++    position: { x: item.x, y: item.y },
++    layerId: 'imported',
++    tags: [source?.name ?? item.sourceId, ...(item.meta.Kategorie ? [item.meta.Kategorie] : [])],
++    region: '',
++    source: { title: source?.attribution || source?.name || item.sourceId, url: source?.url ?? '' },
++    evidence: 'approximate',
++    poi: [item.category],
++    ...(item.subcategory ? { sub: item.subcategory } : {}),
++    sourceId: item.sourceId,
++    meta: item.meta,
++  };
++}
++
++interface ImportState {
++  ready: boolean;
++  sources: ImportSource[];
++  /** Imported markers as map places (without the found flag; see `found`). */
++  places: Place[];
++  categories: CustomCategory[];
++  found: ReadonlySet<string>;
++  /** Show filter chips that have no entries yet. */
++  showEmpty: boolean;
++  /** Open the import dialog (optionally preselecting a target category). */
++  dialog: { category?: string } | null;
++  openDialog: (options?: { category?: string }) => void;
++  closeDialog: () => void;
++}
++
++export const useImportStore = create<ImportState>((set) => ({
++  ready: false,
++  sources: [],
++  places: [],
++  categories: [],
++  found: new Set<string>(),
++  showEmpty: false,
++  dialog: null,
++  openDialog: (options) => set({ dialog: options ?? {} }),
++  closeDialog: () => set({ dialog: null }),
++}));
++
++async function reload(): Promise<void> {
++  const [sources, items, categories, found, showEmpty] = await Promise.all([
++    db.sources.toArray(),
++    db.items.toArray(),
++    db.categories.toArray(),
++    db.found.toArray(),
++    db.settings.get('showEmpty'),
++  ]);
++  setCustomPoiTypes(categories);
++  const byId = new Map(sources.map((source) => [source.id, source]));
++  useImportStore.setState({
++    ready: true,
++    sources: sources.sort((a, b) => a.name.localeCompare(b.name)),
++    places: items.map((item) => itemToPlace(item, byId.get(item.sourceId))),
++    categories: categories.sort((a, b) => a.name.localeCompare(b.name)),
++    found: new Set(found.map((record) => record.id)),
++    showEmpty: showEmpty?.value === true,
++  });
++}
++
++let hydration: Promise<void> | undefined;
++export function hydrateImports(): Promise<void> {
++  hydration ??= reload().catch(() => {
++    // Storage unavailable: the atlas itself keeps working without imports.
++    useImportStore.setState({ ready: true });
++  });
++  return hydration;
++}
++
++export async function setShowEmpty(value: boolean): Promise<void> {
++  useImportStore.setState({ showEmpty: value });
++  await db.settings.put({ key: 'showEmpty', value });
++}
++
++/** Mark any non-personal place (imported or catalogue) as found / not found. */
++export async function setFound(placeId: string, found: boolean): Promise<void> {
++  const next = new Set(useImportStore.getState().found);
++  if (found) next.add(placeId);
++  else next.delete(placeId);
++  useImportStore.setState({ found: next });
++  if (found) await db.found.put({ id: placeId, at: new Date().toISOString() });
++  else await db.found.delete(placeId);
++}
++
++export async function saveCategory(category: CustomCategory): Promise<void> {
++  if (!CUSTOM_KIND.test(category.id)) throw new Error('Invalid category id.');
++  await db.categories.put({
++    id: category.id,
++    name: category.name.trim().slice(0, 40) || category.id.slice(2),
++    icon: category.icon.trim().slice(0, 8) || '📍',
++  });
++  await reload();
++}
++
++/** Deletes an own category; its markers move to the generic "Collectibles" type. */
++export async function deleteCategory(id: string): Promise<void> {
++  await db.transaction('rw', db.categories, db.items, async () => {
++    await db.categories.delete(id);
++    await db.items.where('category').equals(id).modify({ category: 'collectible' });
++  });
++  await reload();
++}
++
++export interface SaveSourceOptions {
++  /** Remove markers of this source that are not in the new file (default for updates). */
++  replace: boolean;
++}
++
++/** Write one import: source record, own categories and markers, in a single transaction. */
++export async function saveImport(
++  source: ImportSource,
++  items: ImportedItem[],
++  newCategories: CustomCategory[],
++  options: SaveSourceOptions,
++): Promise<{ added: number; updated: number; removed: number }> {
++  if (!/^[a-z0-9][a-z0-9-]{0,23}$/.test(source.id)) throw new Error('Invalid source id.');
++  const result = { added: 0, updated: 0, removed: 0 };
++  await db.transaction('rw', db.sources, db.items, db.categories, async () => {
++    const existingKeys = new Set(await db.items.where('sourceId').equals(source.id).primaryKeys());
++    const incoming = new Set(items.map((item) => item.key));
++    for (const key of incoming) (existingKeys.has(key) ? result.updated++ : result.added++);
++    const total = (await db.items.count()) - existingKeys.size + (options.replace ? 0 : existingKeys.size);
++    if (total + result.added > IMPORT_LIMITS.items)
++      throw new Error(`Too many imported markers (limit ${IMPORT_LIMITS.items}).`);
++    if (options.replace) {
++      const stale = [...existingKeys].filter((key) => !incoming.has(key));
++      result.removed = stale.length;
++      await db.items.bulkDelete(stale);
++    }
++    const known = new Set(await db.categories.toCollection().primaryKeys());
++    await db.categories.bulkPut(newCategories.filter((category) => !known.has(category.id)));
++    await db.items.bulkPut(items);
++    const previous = await db.sources.get(source.id);
++    await db.sources.put({
++      ...source,
++      importedAt: previous?.importedAt ?? source.importedAt,
++      count: await db.items.where('sourceId').equals(source.id).count(),
++    });
++  });
++  await reload();
++  return result;
++}
++
++/** Remove a source and its markers. Found ticks are only removed when asked to. */
++export async function deleteSource(id: string, alsoFound: boolean): Promise<void> {
++  await db.transaction('rw', db.sources, db.items, db.found, async () => {
++    const keys = await db.items.where('sourceId').equals(id).primaryKeys();
++    if (alsoFound) await db.found.bulkDelete(keys.map((key) => `${IMPORT_PLACE_PREFIX}${key}`));
++    await db.items.bulkDelete(keys);
++    await db.sources.delete(id);
++  });
++  await reload();
++}
++
++export async function renameSource(id: string, name: string, attribution: string, url: string): Promise<void> {
++  const source = await db.sources.get(id);
++  if (!source) return;
++  await db.sources.put({
++    ...source,
++    name: name.trim().slice(0, 80) || source.name,
++    attribution: attribution.trim().slice(0, 300),
++    url: /^https?:\/\//i.test(url.trim()) ? url.trim().slice(0, 500) : '',
++  });
++  await reload();
++}
++
++export async function exportImportBackup(): Promise<ImportBackup> {
++  const [sources, items, categories, found] = await Promise.all([
++    db.sources.toArray(),
++    db.items.toArray(),
++    db.categories.toArray(),
++    db.found.toArray(),
++  ]);
++  return {
++    format: 'leonida-imports',
++    version: 1,
++    exportedAt: new Date().toISOString(),
++    sources,
++    items,
++    categories,
++    found,
++  };
++}
++
++export function isImportBackup(value: unknown): value is ImportBackup {
++  return (
++    typeof value === 'object' &&
++    value !== null &&
++    (value as { format?: unknown }).format === 'leonida-imports' &&
++    Array.isArray((value as { items?: unknown }).items)
++  );
++}
++
++function text(value: unknown, max: number): string {
++  return typeof value === 'string' ? value.slice(0, max) : '';
++}
++
++/** Merge a backup written by exportImportBackup(); every record is re-validated. */
++export async function restoreImportBackup(backup: ImportBackup): Promise<{ items: number; found: number }> {
++  const sources = (Array.isArray(backup.sources) ? backup.sources : []).filter(
++    (source) => source && /^[a-z0-9][a-z0-9-]{0,23}$/.test(source.id) && typeof source.name === 'string',
++  );
++  const sourceIds = new Set(sources.map((source) => source.id));
++  const categories = (Array.isArray(backup.categories) ? backup.categories : []).filter(
++    (category) => category && CUSTOM_KIND.test(category.id),
++  );
++  const items: ImportedItem[] = [];
++  for (const raw of backup.items.slice(0, IMPORT_LIMITS.items)) {
++    if (!raw || !sourceIds.has(raw.sourceId) || !/^[a-zA-Z0-9_-]{1,90}$/.test(raw.id)) continue;
++    if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y) || !isKnownPoiId(raw.category)) continue;
++    if (
++      raw.x < CANONICAL_BOUNDS.west ||
++      raw.x > CANONICAL_BOUNDS.east ||
++      raw.y < CANONICAL_BOUNDS.south ||
++      raw.y > CANONICAL_BOUNDS.north
++    )
++      continue;
++    const meta: Record<string, string> = {};
++    if (raw.meta && typeof raw.meta === 'object')
++      for (const [key, value] of Object.entries(raw.meta).slice(0, IMPORT_LIMITS.metaKeys))
++        meta[key.slice(0, 60)] = text(value, IMPORT_LIMITS.metaValue);
++    items.push({
++      key: `${raw.sourceId}:${raw.id}`,
++      sourceId: raw.sourceId,
++      id: raw.id,
++      category: raw.category,
++      ...(text(raw.subcategory, 80) ? { subcategory: text(raw.subcategory, 80) } : {}),
++      title: text(raw.title, IMPORT_LIMITS.title) || 'Marker',
++      description: text(raw.description, IMPORT_LIMITS.description),
++      x: raw.x,
++      y: raw.y,
++      meta,
++    });
++  }
++  const found = (Array.isArray(backup.found) ? backup.found : []).filter(
++    (record) => record && typeof record.id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(record.id),
++  );
++  await db.transaction('rw', db.sources, db.items, db.categories, db.found, async () => {
++    await db.sources.bulkPut(sources);
++    await db.categories.bulkPut(
++      categories.map((category) => ({
++        id: category.id,
++        name: text(category.name, 40) || category.id.slice(2),
++        icon: text(category.icon, 8) || '📍',
++      })),
++    );
++    await db.items.bulkPut(items);
++    await db.found.bulkPut(
++      found.map((record) => ({ id: record.id, at: text(record.at, 30) || new Date().toISOString() })),
++    );
++    for (const source of sources)
++      await db.sources.update(source.id, {
++        count: await db.items.where('sourceId').equals(source.id).count(),
++      });
++  });
++  await reload();
++  return { items: items.length, found: found.length };
++}
 diff --git a/src/main.tsx b/src/main.tsx
 index 99ce247..5605faf 100644
 --- a/src/main.tsx
@@ -3664,15 +7123,17 @@ index 99ce247..5605faf 100644
      void navigator.serviceWorker
        .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
 diff --git a/src/stores/atlas.ts b/src/stores/atlas.ts
-index 35d3af8..f1b7bd9 100644
+index 35d3af8..abb4360 100644
 --- a/src/stores/atlas.ts
 +++ b/src/stores/atlas.ts
-@@ -18,6 +18,8 @@ export const DEFAULT_FILTERS: Filters = {
+@@ -18,6 +18,10 @@ export const DEFAULT_FILTERS: Filters = {
    personalOnly: false,
    evidence: 'all',
    collectionId: null,
 +  types: [],
 +  hideFound: false,
++  sourceId: null,
++  sub: null,
  };
  export const useDomainStore = create<{
    places: Place[];

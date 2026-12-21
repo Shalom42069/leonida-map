@@ -31,6 +31,10 @@ jobs:
           git fetch -q --depth 1 origin "$ATLAS_COMMIT" && git checkout -q FETCH_HEAD
           # Android-Anpassungen: Deutsch, Touch, Performance (siehe patches/)
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do git apply --whitespace=nowarn "$p"; done
+          # Open data: neuere GTADB-Revision (data/gtadb.json) und der zusammengeführte Marker-Datensatz
+          node "$GITHUB_WORKSPACE/tools/apply-gtadb.mjs" .
+          mkdir -p public/assets/open-data
+          cp "$GITHUB_WORKSPACE/data/open-markers.json" public/assets/open-data/markers.json
           pnpm install --frozen-lockfile
           VITE_ATLAS_TILES=1 pnpm run build
           node "$GITHUB_WORKSPACE/tools/make-tiles.mjs" . dist/assets/atlas-tiles

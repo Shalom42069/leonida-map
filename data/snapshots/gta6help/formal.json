@@ -1,0 +1,351 @@
+{
+ "title": "GTA 6 map: Formal stores",
+ "description": "Places on the GTA6Help interactive map of Leonida (Grand Theft Auto VI). Positions are game coordinates in metres.",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "license_name": "CC BY 4.0",
+ "license_scope": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) covers GTA6Help's own data in this file: rows with source \"gta6help\" (stores and car meets placed by GTA6Help) and the fields GTA6Help adds to every row (key, category, categoryName, group, near, mapUrl, pageUrl), plus notes written by GTA6Help.",
+ "attribution": "Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0.",
+ "cite_as": "GTA6Help (2026). GTA 6 map data: places in Leonida, version 2026-12-14. https://gta6help.com/map/data/. Licensed under CC BY 4.0; upstream rows keep their own terms.",
+ "repository": "https://github.com/clientswebynite-blip/gta6-leonida-data",
+ "documentation": "https://gta6help.com/map/data/",
+ "map": "https://gta6help.com/map/",
+ "updated": "2026-12-14",
+ "lastChecked": "2026-11-30",
+ "verificationLevels": [
+  {
+   "id": "game_files",
+   "description": "The position comes from the game files, through GTAVIMap (source gtavimap). Coordinates are in whole game metres."
+  },
+  {
+   "id": "external_dataset",
+   "description": "From gtadb.org or Open GTA 6 Map. We have not checked these positions in the game. The gtadb.org mappers tag some buildings \"unconfirmed\" or \"may not exist\"."
+  },
+  {
+   "id": "screenshot_derived",
+   "description": "Placed by GTA6Help by matching a published in-game map screenshot to our map tiles. Accurate to about a city block, not to the metre. A roaming animal is placed in the centre of its search area."
+  },
+  {
+   "id": "description_derived",
+   "description": "Placed by GTA6Help from a written description only, so somewhere in the neighbourhood."
+  },
+  {
+   "id": "verified_in_game",
+   "description": "The coordinates were walked by GTA6Help in the game itself. No place has this value yet. The level only describes where the coordinates come from. Separately, GTA6Help has linked a checked in-game screenshot of the exact spot to 782 specific places, through photoUrl. That is a visual check of the place, not a verification level of the coordinates."
+  }
+ ],
+ "count": 10,
+ "coordinates": {
+  "system": "Game world metres, the same system as map.gtadb.org",
+  "x": "east, positive to the east",
+  "y": "north, positive to the north",
+  "origin": "(0, 0) is the centre of the 32768 by 32768 metre world grid",
+  "note": "Not latitude and longitude. realLat and realLng belong to the real-world place a building is based on."
+ },
+ "sources": [
+  {
+   "id": "gta6help",
+   "name": "GTA6Help clothing store guide",
+   "url": "https://gta6help.com/guides/gta-6-clothing-stores/",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0",
+   "covers": "Clothing and shoe stores, positions worked out by us from PowerPyx's in-game map screenshots, accurate to about a city block. Car meets, placed by hand from Game Rant's and PowerPyx's written descriptions, so approximate. A few unique weapons, rare animals and one car, matched by us to the in-game map shown in published guides. Also the keys, categories, near district and links on every row.",
+   "lastChecked": "2026-12-07"
+  }
+ ],
+ "fields": [
+  {
+   "name": "key",
+   "description": "Stable id of the place. The same key opens it on the map: /map/?place=<key>."
+  },
+  {
+   "name": "name",
+   "description": "Name as the source gives it. Many collectibles share a generic name, such as Safe."
+  },
+  {
+   "name": "category",
+   "description": "Category slug, as in /map/data/<category>.json."
+  },
+  {
+   "name": "categoryName",
+   "description": "Category name as shown on the map."
+  },
+  {
+   "name": "group",
+   "description": "Group of categories in the map sidebar."
+  },
+  {
+   "name": "x",
+   "description": "Game metres east of the world origin. Integer."
+  },
+  {
+   "name": "y",
+   "description": "Game metres north of the world origin. Integer."
+  },
+  {
+   "name": "area",
+   "description": "District or area as the source names it (gtadb.org, community maps or our store guide). Null when the source has none."
+  },
+  {
+   "name": "near",
+   "description": "District of the closest gtadb.org building within 400 m, worked out by us. A pointer, not an official boundary. Null when nothing is that close."
+  },
+  {
+   "name": "note",
+   "description": "Short note from the source, such as the code of a safe. Null when there is none."
+  },
+  {
+   "name": "realPlace",
+   "description": "The real-world place a building is based on, from gtadb.org. Null for everything else."
+  },
+  {
+   "name": "realLat",
+   "description": "Latitude of that real-world place (WGS 84). Not a position in the game."
+  },
+  {
+   "name": "realLng",
+   "description": "Longitude of that real-world place (WGS 84). Not a position in the game."
+  },
+  {
+   "name": "mapUrl",
+   "description": "Opens the interactive map with this place selected."
+  },
+  {
+   "name": "pageUrl",
+   "description": "The row for this place on its category page, or null when the category has no page."
+  },
+  {
+   "name": "source",
+   "description": "Where the place comes from: gtavimap, gtadb, openmap or gta6help. See sources."
+  },
+  {
+   "name": "verification",
+   "description": "Where the position comes from and how it was checked: game_files, external_dataset, screenshot_derived, description_derived or verified_in_game. See verificationLevels."
+  },
+  {
+   "name": "lastChecked",
+   "description": "Date (YYYY-MM-DD) this part of the data was last compared with its source or changed by us. It is the date of the part, not of the place. No position is confirmed against the final game files by us."
+  },
+  {
+   "name": "photoUrl",
+   "description": "URL of an in-game screenshot of this exact place, hosted on gta6help.com, so you can check the spot visually. Null (an empty column in the CSV) when we have none; 782 places have one. It is not a verification level and does not change verification. The screenshot itself is game footage owned by Rockstar Games and is not covered by CC BY 4.0."
+  }
+ ],
+ "category": {
+  "slug": "formal",
+  "name": "Formal stores",
+  "group": "Clothing and shoe stores"
+ },
+ "items": [
+  {
+   "key": "formal:Ferruccio Tucci, Capri",
+   "name": "Ferruccio Tucci",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": -7031,
+   "y": 419,
+   "area": "Capri, Mariana County",
+   "near": "Capri",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3AFerruccio%20Tucci%2C%20Capri",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": "https://gta6help.com/images/map/places/05125b78f5e3.webp"
+  },
+  {
+   "key": "formal:Nola, Capri",
+   "name": "Nola",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": -6992,
+   "y": 329,
+   "area": "Capri, Mariana County",
+   "near": "Capri",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3ANola%2C%20Capri",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": "https://gta6help.com/images/map/places/1464f7bc4bb8.webp"
+  },
+  {
+   "key": "formal:Ferruccio Tucci, Decor District",
+   "name": "Ferruccio Tucci",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": -354,
+   "y": 2276,
+   "area": "Decor District, Vice-Dale County",
+   "near": "Vice Decor District, Vice City",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3AFerruccio%20Tucci%2C%20Decor%20District",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": "https://gta6help.com/images/map/places/516d048bb3f5.webp"
+  },
+  {
+   "key": "formal:Nola, Decor District",
+   "name": "Nola",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": -341,
+   "y": 2237,
+   "area": "Decor District, Vice-Dale County",
+   "near": "Vice Decor District, Vice City",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3ANola%2C%20Decor%20District",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": null
+  },
+  {
+   "key": "formal:Ferruccio Tucci, Ocean Beach 2",
+   "name": "Ferruccio Tucci",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": 1476,
+   "y": 1374,
+   "area": "Ocean Beach, Vice-Dale County",
+   "near": "Ocean Beach, Vice Beach",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3AFerruccio%20Tucci%2C%20Ocean%20Beach%202",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": null
+  },
+  {
+   "key": "formal:Nola, Ocean Beach 2",
+   "name": "Nola",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": 1567,
+   "y": 1374,
+   "area": "Ocean Beach, Vice-Dale County",
+   "near": "Ocean Beach, Vice Beach",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3ANola%2C%20Ocean%20Beach%202",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": null
+  },
+  {
+   "key": "formal:Ferruccio Tucci, Ocean Beach 1",
+   "name": "Ferruccio Tucci",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": 1747,
+   "y": 742,
+   "area": "Ocean Beach, Vice-Dale County",
+   "near": "Ocean Beach, Vice Beach",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3AFerruccio%20Tucci%2C%20Ocean%20Beach%201",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": null
+  },
+  {
+   "key": "formal:Nola, Ocean Beach 1",
+   "name": "Nola",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": 1657,
+   "y": -96,
+   "area": "Ocean Beach, Vice-Dale County",
+   "near": "Ocean Beach, Vice Beach",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3ANola%2C%20Ocean%20Beach%201",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": null
+  },
+  {
+   "key": "formal:Nola, Peacock Bay",
+   "name": "Nola",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": -1410,
+   "y": -1578,
+   "area": "Peacock Bay, Vice-Dale County",
+   "near": "Southside, Vice City",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3ANola%2C%20Peacock%20Bay",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": "https://gta6help.com/images/map/places/45c9342b9f30.webp"
+  },
+  {
+   "key": "formal:Ferruccio Tucci, Waning Sands",
+   "name": "Ferruccio Tucci",
+   "category": "formal",
+   "categoryName": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "x": -302,
+   "y": 4106,
+   "area": "Waning Sands, Leonard County",
+   "near": "Waning Sands",
+   "note": null,
+   "realPlace": null,
+   "realLat": null,
+   "realLng": null,
+   "mapUrl": "https://gta6help.com/map/?place=formal%3AFerruccio%20Tucci%2C%20Waning%20Sands",
+   "pageUrl": null,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "lastChecked": "2026-11-30",
+   "photoUrl": "https://gta6help.com/images/map/places/b95e5f7d4d21.webp"
+  }
+ ]
+}

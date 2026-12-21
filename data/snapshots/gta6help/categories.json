@@ -1,0 +1,1944 @@
+{
+ "title": "GTA 6 map categories",
+ "description": "Places on the GTA6Help interactive map of Leonida (Grand Theft Auto VI). Positions are game coordinates in metres.",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "license_name": "CC BY 4.0",
+ "license_scope": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) covers GTA6Help's own data in this file: rows with source \"gta6help\" (stores and car meets placed by GTA6Help) and the fields GTA6Help adds to every row (key, category, categoryName, group, near, mapUrl, pageUrl), plus notes written by GTA6Help. Rows with source \"openmap\" are not relicensed by GTA6Help and keep the terms of Open GTA 6 Map by fbritoferreira: CC BY 4.0. Rows with source \"gtavimap\" are not relicensed by GTA6Help and keep the terms of GTAVIMap by jeanropke: GTAVIMap terms: \"You may reuse the data collected by GTAVIMap, subject to the rights of the game's owners.\". Rows with source \"gtadb\" are not relicensed by GTA6Help and keep the terms of GTA VI Landmarks Data, map.gtadb.org: CC BY 4.0.",
+ "attribution": "Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0. Open GTA 6 Map by fbritoferreira, https://github.com/fbritoferreira/gta6 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Selected, renamed, grouped and converted to whole game metres by GTA6Help. Areas compared with another map guide.. Location data: GTAVIMap by jeanropke (https://jeanropke.github.io/GTAVIMap/). GTA VI Landmarks Data (CC BY 4.0), https://map.gtadb.org.",
+ "cite_as": "GTA6Help (2026). GTA 6 map data: places in Leonida, version 2026-12-14. https://gta6help.com/map/data/. Licensed under CC BY 4.0; upstream rows keep their own terms.",
+ "repository": "https://github.com/clientswebynite-blip/gta6-leonida-data",
+ "documentation": "https://gta6help.com/map/data/",
+ "map": "https://gta6help.com/map/",
+ "updated": "2026-12-14",
+ "lastChecked": "2026-12-14",
+ "verificationLevels": [
+  {
+   "id": "game_files",
+   "description": "The position comes from the game files, through GTAVIMap (source gtavimap). Coordinates are in whole game metres."
+  },
+  {
+   "id": "external_dataset",
+   "description": "From gtadb.org or Open GTA 6 Map. We have not checked these positions in the game. The gtadb.org mappers tag some buildings \"unconfirmed\" or \"may not exist\"."
+  },
+  {
+   "id": "screenshot_derived",
+   "description": "Placed by GTA6Help by matching a published in-game map screenshot to our map tiles. Accurate to about a city block, not to the metre. A roaming animal is placed in the centre of its search area."
+  },
+  {
+   "id": "description_derived",
+   "description": "Placed by GTA6Help from a written description only, so somewhere in the neighbourhood."
+  },
+  {
+   "id": "verified_in_game",
+   "description": "The coordinates were walked by GTA6Help in the game itself. No place has this value yet. The level only describes where the coordinates come from. Separately, GTA6Help has linked a checked in-game screenshot of the exact spot to 782 specific places, through photoUrl. That is a visual check of the place, not a verification level of the coordinates."
+  }
+ ],
+ "count": 109,
+ "coordinates": {
+  "system": "Game world metres, the same system as map.gtadb.org",
+  "x": "east, positive to the east",
+  "y": "north, positive to the north",
+  "origin": "(0, 0) is the centre of the 32768 by 32768 metre world grid",
+  "note": "Not latitude and longitude. realLat and realLng belong to the real-world place a building is based on."
+ },
+ "sources": [
+  {
+   "id": "openmap",
+   "name": "Open GTA 6 Map by fbritoferreira",
+   "url": "https://github.com/fbritoferreira/gta6",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "Open GTA 6 Map by fbritoferreira, https://github.com/fbritoferreira/gta6 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Selected, renamed, grouped and converted to whole game metres by GTA6Help. Areas compared with another map guide.",
+   "covers": "Selected community reports for bottles, clothing, boxes, packages, rentals, parking and helipads.",
+   "lastChecked": "2026-12-13"
+  },
+  {
+   "id": "gtavimap",
+   "name": "GTAVIMap by jeanropke",
+   "url": "https://jeanropke.github.io/GTAVIMap/",
+   "licence": "GTAVIMap terms: \"You may reuse the data collected by GTAVIMap, subject to the rights of the game's owners.\"",
+   "licenceUrl": null,
+   "attribution": "Location data: GTAVIMap by jeanropke (https://jeanropke.github.io/GTAVIMap/)",
+   "covers": "Collectibles, collectible cards, stunts and races, activities, crime, food and drink, shops and services, cars and travel. Names, categories and positions only.",
+   "lastChecked": "2026-12-14"
+  },
+  {
+   "id": "gtadb",
+   "name": "GTA VI Landmarks Data, map.gtadb.org",
+   "url": "https://map.gtadb.org",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "GTA VI Landmarks Data (CC BY 4.0), https://map.gtadb.org",
+   "covers": "Buildings, the real places they are based on, airports and marinas, police, hospitals and prisons, safehouses and sights.",
+   "lastChecked": "2026-12-01"
+  },
+  {
+   "id": "gta6help",
+   "name": "GTA6Help clothing store guide",
+   "url": "https://gta6help.com/guides/gta-6-clothing-stores/",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0",
+   "covers": "Clothing and shoe stores, positions worked out by us from PowerPyx's in-game map screenshots, accurate to about a city block. Car meets, placed by hand from Game Rant's and PowerPyx's written descriptions, so approximate. A few unique weapons, rare animals and one car, matched by us to the in-game map shown in published guides. Also the keys, categories, near district and links on every row.",
+   "lastChecked": "2026-12-07"
+  }
+ ],
+ "items": [
+  {
+   "slug": "casual-street",
+   "name": "Casual & Street stores",
+   "group": "Clothing and shoe stores",
+   "count": 17,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 17
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 11,
+   "json": "https://gta6help.com/map/data/casual-street.json",
+   "csv": "https://gta6help.com/map/data/casual-street.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=casual-street"
+  },
+  {
+   "slug": "sportswear",
+   "name": "Sportswear stores",
+   "group": "Clothing and shoe stores",
+   "count": 11,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 11
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 5,
+   "json": "https://gta6help.com/map/data/sportswear.json",
+   "csv": "https://gta6help.com/map/data/sportswear.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=sportswear"
+  },
+  {
+   "slug": "formal",
+   "name": "Formal stores",
+   "group": "Clothing and shoe stores",
+   "count": 10,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 10
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 5,
+   "json": "https://gta6help.com/map/data/formal.json",
+   "csv": "https://gta6help.com/map/data/formal.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=formal"
+  },
+  {
+   "slug": "souvenir-swimwear",
+   "name": "Souvenir & Swimwear stores",
+   "group": "Clothing and shoe stores",
+   "count": 24,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 24,
+   "json": "https://gta6help.com/map/data/souvenir-swimwear.json",
+   "csv": "https://gta6help.com/map/data/souvenir-swimwear.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=souvenir-swimwear"
+  },
+  {
+   "slug": "thrift",
+   "name": "Thrift stores",
+   "group": "Clothing and shoe stores",
+   "count": 5,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 5
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 4,
+   "json": "https://gta6help.com/map/data/thrift.json",
+   "csv": "https://gta6help.com/map/data/thrift.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=thrift"
+  },
+  {
+   "slug": "footwear",
+   "name": "Footwear stores",
+   "group": "Clothing and shoe stores",
+   "count": 17,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 17
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 11,
+   "json": "https://gta6help.com/map/data/footwear.json",
+   "csv": "https://gta6help.com/map/data/footwear.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=footwear"
+  },
+  {
+   "slug": "meteorites",
+   "name": "Meteorites",
+   "group": "Collectibles",
+   "count": 305,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 305
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 1,
+   "json": "https://gta6help.com/map/data/meteorites.json",
+   "csv": "https://gta6help.com/map/data/meteorites.csv",
+   "page": "https://gta6help.com/map/meteorites/",
+   "map": "https://gta6help.com/map/?type=meteorites"
+  },
+  {
+   "slug": "cocaine-flamingos",
+   "name": "Cocaine flamingos",
+   "group": "Collectibles",
+   "count": 125,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 125
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/cocaine-flamingos.json",
+   "csv": "https://gta6help.com/map/data/cocaine-flamingos.csv",
+   "page": "https://gta6help.com/map/cocaine-flamingos/",
+   "map": "https://gta6help.com/map/?type=cocaine-flamingos"
+  },
+  {
+   "slug": "scoop-containers",
+   "name": "SCOOP containers",
+   "group": "Collectibles",
+   "count": 309,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 309
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/scoop-containers.json",
+   "csv": "https://gta6help.com/map/data/scoop-containers.csv",
+   "page": "https://gta6help.com/map/scoop-containers/",
+   "map": "https://gta6help.com/map/?type=scoop-containers"
+  },
+  {
+   "slug": "doubloons",
+   "name": "Doubloons",
+   "group": "Collectibles",
+   "count": 99,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 99
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/doubloons.json",
+   "csv": "https://gta6help.com/map/data/doubloons.csv",
+   "page": "https://gta6help.com/map/doubloons/",
+   "map": "https://gta6help.com/map/?type=doubloons"
+  },
+  {
+   "slug": "ahol-street-art",
+   "name": "Ahol street art",
+   "group": "Collectibles",
+   "count": 112,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 112
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/ahol-street-art.json",
+   "csv": "https://gta6help.com/map/data/ahol-street-art.csv",
+   "page": "https://gta6help.com/map/ahol-street-art/",
+   "map": "https://gta6help.com/map/?type=ahol-street-art"
+  },
+  {
+   "slug": "murals",
+   "name": "1010 murals",
+   "group": "Collectibles",
+   "count": 5,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 5
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/murals.json",
+   "csv": "https://gta6help.com/map/data/murals.csv",
+   "page": "https://gta6help.com/map/murals/",
+   "map": "https://gta6help.com/map/?type=murals"
+  },
+  {
+   "slug": "underwater",
+   "name": "Underwater discoveries",
+   "group": "Collectibles",
+   "count": 33,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 33
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 26,
+   "json": "https://gta6help.com/map/data/underwater.json",
+   "csv": "https://gta6help.com/map/data/underwater.csv",
+   "page": "https://gta6help.com/map/underwater/",
+   "map": "https://gta6help.com/map/?type=underwater"
+  },
+  {
+   "slug": "waink-scans",
+   "name": "WAiNK scans",
+   "group": "Collectibles",
+   "count": 108,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 108
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 91,
+   "json": "https://gta6help.com/map/data/waink-scans.json",
+   "csv": "https://gta6help.com/map/data/waink-scans.csv",
+   "page": "https://gta6help.com/map/waink-scans/",
+   "map": "https://gta6help.com/map/?type=waink-scans"
+  },
+  {
+   "slug": "reading",
+   "name": "Magazines, books and comics",
+   "group": "Collectibles",
+   "count": 92,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 92
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/reading.json",
+   "csv": "https://gta6help.com/map/data/reading.csv",
+   "page": "https://gta6help.com/map/reading/",
+   "map": "https://gta6help.com/map/?type=reading"
+  },
+  {
+   "slug": "style-magazines",
+   "name": "Style magazines",
+   "group": "Collectibles",
+   "count": 28,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 28
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/style-magazines.json",
+   "csv": "https://gta6help.com/map/data/style-magazines.csv",
+   "page": "https://gta6help.com/map/style-magazines/",
+   "map": "https://gta6help.com/map/?type=style-magazines"
+  },
+  {
+   "slug": "tattoo-magazines",
+   "name": "Tattoo magazines",
+   "group": "Collectibles",
+   "count": 17,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 17
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 2,
+   "json": "https://gta6help.com/map/data/tattoo-magazines.json",
+   "csv": "https://gta6help.com/map/data/tattoo-magazines.csv",
+   "page": "https://gta6help.com/map/tattoo-magazines/",
+   "map": "https://gta6help.com/map/?type=tattoo-magazines"
+  },
+  {
+   "slug": "luxury-watches",
+   "name": "Luxury watches",
+   "group": "Collectibles",
+   "count": 39,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 39
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/luxury-watches.json",
+   "csv": "https://gta6help.com/map/data/luxury-watches.csv",
+   "page": "https://gta6help.com/map/luxury-watches/",
+   "map": "https://gta6help.com/map/?type=luxury-watches"
+  },
+  {
+   "slug": "book-swaps",
+   "name": "Book swaps",
+   "group": "Collectibles",
+   "count": 7,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 7
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/book-swaps.json",
+   "csv": "https://gta6help.com/map/data/book-swaps.csv",
+   "page": "https://gta6help.com/map/book-swaps/",
+   "map": "https://gta6help.com/map/?type=book-swaps"
+  },
+  {
+   "slug": "playlists",
+   "name": "Unique playlists",
+   "group": "Collectibles",
+   "count": 7,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 7
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/playlists.json",
+   "csv": "https://gta6help.com/map/data/playlists.csv",
+   "page": "https://gta6help.com/map/playlists/",
+   "map": "https://gta6help.com/map/?type=playlists"
+  },
+  {
+   "slug": "kenton-treasures",
+   "name": "Kenton's treasures",
+   "group": "Collectibles",
+   "count": 7,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 7
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 4,
+   "json": "https://gta6help.com/map/data/kenton-treasures.json",
+   "csv": "https://gta6help.com/map/data/kenton-treasures.csv",
+   "page": "https://gta6help.com/map/kenton-treasures/",
+   "map": "https://gta6help.com/map/?type=kenton-treasures"
+  },
+  {
+   "slug": "meditations",
+   "name": "Meditation spots",
+   "group": "Collectibles",
+   "count": 11,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 11
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 6,
+   "json": "https://gta6help.com/map/data/meditations.json",
+   "csv": "https://gta6help.com/map/data/meditations.csv",
+   "page": "https://gta6help.com/map/meditations/",
+   "map": "https://gta6help.com/map/?type=meditations"
+  },
+  {
+   "slug": "cards-jack-of-hearts",
+   "name": "Jack of Hearts dancers",
+   "group": "Collectible cards",
+   "count": 36,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 36
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 32,
+   "json": "https://gta6help.com/map/data/cards-jack-of-hearts.json",
+   "csv": "https://gta6help.com/map/data/cards-jack-of-hearts.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-jack-of-hearts"
+  },
+  {
+   "slug": "cards-nine1nine",
+   "name": "NINE1NINE dancers",
+   "group": "Collectible cards",
+   "count": 36,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 36
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 24,
+   "json": "https://gta6help.com/map/data/cards-nine1nine.json",
+   "csv": "https://gta6help.com/map/data/cards-nine1nine.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-nine1nine"
+  },
+  {
+   "slug": "cards-delights",
+   "name": "Delights dancers",
+   "group": "Collectible cards",
+   "count": 18,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 18
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 16,
+   "json": "https://gta6help.com/map/data/cards-delights.json",
+   "csv": "https://gta6help.com/map/data/cards-delights.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-delights"
+  },
+  {
+   "slug": "cards-hooker",
+   "name": "America's Next Top Hooker",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 8,
+   "json": "https://gta6help.com/map/data/cards-hooker.json",
+   "csv": "https://gta6help.com/map/data/cards-hooker.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-hooker"
+  },
+  {
+   "slug": "cards-ratface",
+   "name": "The Legends of Ratface",
+   "group": "Collectible cards",
+   "count": 36,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 36
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 19,
+   "json": "https://gta6help.com/map/data/cards-ratface.json",
+   "csv": "https://gta6help.com/map/data/cards-ratface.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-ratface"
+  },
+  {
+   "slug": "cards-eduni",
+   "name": "Ed Comics Universe",
+   "group": "Collectible cards",
+   "count": 36,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 36
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 19,
+   "json": "https://gta6help.com/map/data/cards-eduni.json",
+   "csv": "https://gta6help.com/map/data/cards-eduni.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-eduni"
+  },
+  {
+   "slug": "cards-amhero",
+   "name": "Right Wing America's Hero",
+   "group": "Collectible cards",
+   "count": 37,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 37
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 15,
+   "json": "https://gta6help.com/map/data/cards-amhero.json",
+   "csv": "https://gta6help.com/map/data/cards-amhero.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-amhero"
+  },
+  {
+   "slug": "cards-bywrestling",
+   "name": "Backyard Wrestling",
+   "group": "Collectible cards",
+   "count": 12,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 12
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 10,
+   "json": "https://gta6help.com/map/data/cards-bywrestling.json",
+   "csv": "https://gta6help.com/map/data/cards-bywrestling.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-bywrestling"
+  },
+  {
+   "slug": "cards-clubfutbol",
+   "name": "Vice City Club de Futbol",
+   "group": "Collectible cards",
+   "count": 30,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 30
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 16,
+   "json": "https://gta6help.com/map/data/cards-clubfutbol.json",
+   "csv": "https://gta6help.com/map/data/cards-clubfutbol.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-clubfutbol"
+  },
+  {
+   "slug": "cards-flamingos",
+   "name": "Vice City Flamingos",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 18,
+   "json": "https://gta6help.com/map/data/cards-flamingos.json",
+   "csv": "https://gta6help.com/map/data/cards-flamingos.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-flamingos"
+  },
+  {
+   "slug": "cards-manatees",
+   "name": "Vice City Manatees",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 16,
+   "json": "https://gta6help.com/map/data/cards-manatees.json",
+   "csv": "https://gta6help.com/map/data/cards-manatees.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-manatees"
+  },
+  {
+   "slug": "cards-narcos",
+   "name": "Vice City Narcos",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 19,
+   "json": "https://gta6help.com/map/data/cards-narcos.json",
+   "csv": "https://gta6help.com/map/data/cards-narcos.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-narcos"
+  },
+  {
+   "slug": "cards-penetrators",
+   "name": "Liberty City Penetrators",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 8,
+   "json": "https://gta6help.com/map/data/cards-penetrators.json",
+   "csv": "https://gta6help.com/map/data/cards-penetrators.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-penetrators"
+  },
+  {
+   "slug": "cards-swingers",
+   "name": "Liberty City Swingers",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 16,
+   "json": "https://gta6help.com/map/data/cards-swingers.json",
+   "csv": "https://gta6help.com/map/data/cards-swingers.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-swingers"
+  },
+  {
+   "slug": "cards-wrath",
+   "name": "Liberty City Wrath",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 14,
+   "json": "https://gta6help.com/map/data/cards-wrath.json",
+   "csv": "https://gta6help.com/map/data/cards-wrath.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-wrath"
+  },
+  {
+   "slug": "cards-corkers",
+   "name": "Los Santos Corkers",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 19,
+   "json": "https://gta6help.com/map/data/cards-corkers.json",
+   "csv": "https://gta6help.com/map/data/cards-corkers.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-corkers"
+  },
+  {
+   "slug": "cards-panic",
+   "name": "Los Santos Panic",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 21,
+   "json": "https://gta6help.com/map/data/cards-panic.json",
+   "csv": "https://gta6help.com/map/data/cards-panic.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-panic"
+  },
+  {
+   "slug": "cards-pounders",
+   "name": "Los Santos Pounders",
+   "group": "Collectible cards",
+   "count": 24,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 24
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 19,
+   "json": "https://gta6help.com/map/data/cards-pounders.json",
+   "csv": "https://gta6help.com/map/data/cards-pounders.csv",
+   "page": "https://gta6help.com/map/collectible-cards/",
+   "map": "https://gta6help.com/map/?type=cards-pounders"
+  },
+  {
+   "slug": "stunt-jumps",
+   "name": "Stunt jumps",
+   "group": "Stunts and races",
+   "count": 130,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 130
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 5,
+   "json": "https://gta6help.com/map/data/stunt-jumps.json",
+   "csv": "https://gta6help.com/map/data/stunt-jumps.csv",
+   "page": "https://gta6help.com/map/stunt-jumps/",
+   "map": "https://gta6help.com/map/?type=stunt-jumps"
+  },
+  {
+   "slug": "under-the-bridge",
+   "name": "Under the bridges",
+   "group": "Stunts and races",
+   "count": 202,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 202
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/under-the-bridge.json",
+   "csv": "https://gta6help.com/map/data/under-the-bridge.csv",
+   "page": "https://gta6help.com/map/under-the-bridge/",
+   "map": "https://gta6help.com/map/?type=under-the-bridge"
+  },
+  {
+   "slug": "knife-flights",
+   "name": "Knife flights",
+   "group": "Stunts and races",
+   "count": 40,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 40
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 2,
+   "json": "https://gta6help.com/map/data/knife-flights.json",
+   "csv": "https://gta6help.com/map/data/knife-flights.csv",
+   "page": "https://gta6help.com/map/knife-flights/",
+   "map": "https://gta6help.com/map/?type=knife-flights"
+  },
+  {
+   "slug": "base-jumps",
+   "name": "BASE jumps",
+   "group": "Stunts and races",
+   "count": 25,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 25
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 6,
+   "json": "https://gta6help.com/map/data/base-jumps.json",
+   "csv": "https://gta6help.com/map/data/base-jumps.csv",
+   "page": "https://gta6help.com/map/base-jumps/",
+   "map": "https://gta6help.com/map/?type=base-jumps"
+  },
+  {
+   "slug": "drone-races",
+   "name": "Top Fun drone races",
+   "group": "Stunts and races",
+   "count": 41,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 41
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 16,
+   "json": "https://gta6help.com/map/data/drone-races.json",
+   "csv": "https://gta6help.com/map/data/drone-races.csv",
+   "page": "https://gta6help.com/map/drone-races/",
+   "map": "https://gta6help.com/map/?type=drone-races"
+  },
+  {
+   "slug": "races",
+   "name": "Races",
+   "group": "Stunts and races",
+   "count": 32,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 32
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 3,
+   "json": "https://gta6help.com/map/data/races.json",
+   "csv": "https://gta6help.com/map/data/races.csv",
+   "page": "https://gta6help.com/map/races/",
+   "map": "https://gta6help.com/map/?type=races"
+  },
+  {
+   "slug": "race-challenges",
+   "name": "Race challenges",
+   "group": "Stunts and races",
+   "count": 13,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 13
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 7,
+   "json": "https://gta6help.com/map/data/race-challenges.json",
+   "csv": "https://gta6help.com/map/data/race-challenges.csv",
+   "page": "https://gta6help.com/map/race-challenges/",
+   "map": "https://gta6help.com/map/?type=race-challenges"
+  },
+  {
+   "slug": "random-events",
+   "name": "Random events",
+   "group": "Activities",
+   "count": 501,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 501
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/random-events.json",
+   "csv": "https://gta6help.com/map/data/random-events.csv",
+   "page": "https://gta6help.com/map/random-events/",
+   "map": "https://gta6help.com/map/?type=random-events"
+  },
+  {
+   "slug": "basketball",
+   "name": "Basketball hoops",
+   "group": "Activities",
+   "count": 100,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 100
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/basketball.json",
+   "csv": "https://gta6help.com/map/data/basketball.csv",
+   "page": "https://gta6help.com/map/basketball/",
+   "map": "https://gta6help.com/map/?type=basketball"
+  },
+  {
+   "slug": "pool",
+   "name": "Pool tables",
+   "group": "Activities",
+   "count": 36,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 36
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 7,
+   "json": "https://gta6help.com/map/data/pool.json",
+   "csv": "https://gta6help.com/map/data/pool.csv",
+   "page": "https://gta6help.com/map/pool/",
+   "map": "https://gta6help.com/map/?type=pool"
+  },
+  {
+   "slug": "arcade",
+   "name": "Arcade machines",
+   "group": "Activities",
+   "count": 31,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 31
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/arcade.json",
+   "csv": "https://gta6help.com/map/data/arcade.csv",
+   "page": "https://gta6help.com/map/arcade/",
+   "map": "https://gta6help.com/map/?type=arcade"
+  },
+  {
+   "slug": "fishing",
+   "name": "Fishing spots",
+   "group": "Activities",
+   "count": 34,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 34
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 4,
+   "json": "https://gta6help.com/map/data/fishing.json",
+   "csv": "https://gta6help.com/map/data/fishing.csv",
+   "page": "https://gta6help.com/map/fishing/",
+   "map": "https://gta6help.com/map/?type=fishing"
+  },
+  {
+   "slug": "shooting-ranges",
+   "name": "Shooting ranges",
+   "group": "Activities",
+   "count": 15,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 15
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 2,
+   "json": "https://gta6help.com/map/data/shooting-ranges.json",
+   "csv": "https://gta6help.com/map/data/shooting-ranges.csv",
+   "page": "https://gta6help.com/map/shooting-ranges/",
+   "map": "https://gta6help.com/map/?type=shooting-ranges"
+  },
+  {
+   "slug": "gyms",
+   "name": "Gyms",
+   "group": "Activities",
+   "count": 10,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 10
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 6,
+   "json": "https://gta6help.com/map/data/gyms.json",
+   "csv": "https://gta6help.com/map/data/gyms.csv",
+   "page": "https://gta6help.com/map/gyms/",
+   "map": "https://gta6help.com/map/?type=gyms"
+  },
+  {
+   "slug": "golf",
+   "name": "Golf courses",
+   "group": "Activities",
+   "count": 2,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 2
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/golf.json",
+   "csv": "https://gta6help.com/map/data/golf.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=golf"
+  },
+  {
+   "slug": "mini-golf",
+   "name": "Mini golf",
+   "group": "Activities",
+   "count": 3,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 3
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 1,
+   "json": "https://gta6help.com/map/data/mini-golf.json",
+   "csv": "https://gta6help.com/map/data/mini-golf.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=mini-golf"
+  },
+  {
+   "slug": "easter-eggs",
+   "name": "Easter eggs and mysteries",
+   "group": "Activities",
+   "count": 62,
+   "source": "gtavimap",
+   "verification": "mixed",
+   "verificationCounts": {
+    "description_derived": 5,
+    "external_dataset": 27,
+    "game_files": 30
+   },
+   "lastChecked": "2026-12-14",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/easter-eggs.json",
+   "csv": "https://gta6help.com/map/data/easter-eggs.csv",
+   "page": "https://gta6help.com/map/easter-eggs/",
+   "map": "https://gta6help.com/map/?type=easter-eggs"
+  },
+  {
+   "slug": "safes",
+   "name": "Safes",
+   "group": "Crime",
+   "count": 342,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 342
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 14,
+   "json": "https://gta6help.com/map/data/safes.json",
+   "csv": "https://gta6help.com/map/data/safes.csv",
+   "page": "https://gta6help.com/map/safes/",
+   "map": "https://gta6help.com/map/?type=safes"
+  },
+  {
+   "slug": "towable-atms",
+   "name": "Towable ATMs",
+   "group": "Crime",
+   "count": 128,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 128
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/towable-atms.json",
+   "csv": "https://gta6help.com/map/data/towable-atms.csv",
+   "page": "https://gta6help.com/map/towable-atms/",
+   "map": "https://gta6help.com/map/?type=towable-atms"
+  },
+  {
+   "slug": "banks",
+   "name": "Banks",
+   "group": "Crime",
+   "count": 21,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 21
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 11,
+   "json": "https://gta6help.com/map/data/banks.json",
+   "csv": "https://gta6help.com/map/data/banks.csv",
+   "page": "https://gta6help.com/map/banks/",
+   "map": "https://gta6help.com/map/?type=banks"
+  },
+  {
+   "slug": "jewelry-stores",
+   "name": "Jewelry stores",
+   "group": "Crime",
+   "count": 20,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 20
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 18,
+   "json": "https://gta6help.com/map/data/jewelry-stores.json",
+   "csv": "https://gta6help.com/map/data/jewelry-stores.csv",
+   "page": "https://gta6help.com/map/jewelry-stores/",
+   "map": "https://gta6help.com/map/?type=jewelry-stores"
+  },
+  {
+   "slug": "payday-loans",
+   "name": "Payday loans",
+   "group": "Crime",
+   "count": 7,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 7
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 6,
+   "json": "https://gta6help.com/map/data/payday-loans.json",
+   "csv": "https://gta6help.com/map/data/payday-loans.csv",
+   "page": "https://gta6help.com/map/payday-loans/",
+   "map": "https://gta6help.com/map/?type=payday-loans"
+  },
+  {
+   "slug": "illegal-operations",
+   "name": "Illegal operations",
+   "group": "Crime",
+   "count": 27,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 27
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 5,
+   "json": "https://gta6help.com/map/data/illegal-operations.json",
+   "csv": "https://gta6help.com/map/data/illegal-operations.csv",
+   "page": "https://gta6help.com/map/illegal-operations/",
+   "map": "https://gta6help.com/map/?type=illegal-operations"
+  },
+  {
+   "slug": "criminal-compounds",
+   "name": "Criminal compounds",
+   "group": "Crime",
+   "count": 13,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 13
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 5,
+   "json": "https://gta6help.com/map/data/criminal-compounds.json",
+   "csv": "https://gta6help.com/map/data/criminal-compounds.csv",
+   "page": "https://gta6help.com/map/criminal-compounds/",
+   "map": "https://gta6help.com/map/?type=criminal-compounds"
+  },
+  {
+   "slug": "contacts",
+   "name": "Contacts",
+   "group": "Crime",
+   "count": 10,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 10
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 6,
+   "json": "https://gta6help.com/map/data/contacts.json",
+   "csv": "https://gta6help.com/map/data/contacts.csv",
+   "page": "https://gta6help.com/map/contacts/",
+   "map": "https://gta6help.com/map/?type=contacts"
+  },
+  {
+   "slug": "pawn-shops",
+   "name": "Pawn shops",
+   "group": "Crime",
+   "count": 21,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 21
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 18,
+   "json": "https://gta6help.com/map/data/pawn-shops.json",
+   "csv": "https://gta6help.com/map/data/pawn-shops.csv",
+   "page": "https://gta6help.com/map/pawn-shops/",
+   "map": "https://gta6help.com/map/?type=pawn-shops"
+  },
+  {
+   "slug": "bars-clubs",
+   "name": "Bars and clubs",
+   "group": "Food and drink",
+   "count": 144,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 144
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 25,
+   "json": "https://gta6help.com/map/data/bars-clubs.json",
+   "csv": "https://gta6help.com/map/data/bars-clubs.csv",
+   "page": "https://gta6help.com/map/bars-clubs/",
+   "map": "https://gta6help.com/map/?type=bars-clubs"
+  },
+  {
+   "slug": "cafes",
+   "name": "Cafes and takeout",
+   "group": "Food and drink",
+   "count": 103,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 103
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/cafes.json",
+   "csv": "https://gta6help.com/map/data/cafes.csv",
+   "page": "https://gta6help.com/map/cafes/",
+   "map": "https://gta6help.com/map/?type=cafes"
+  },
+  {
+   "slug": "fast-food",
+   "name": "Fast food",
+   "group": "Food and drink",
+   "count": 23,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 23
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/fast-food.json",
+   "csv": "https://gta6help.com/map/data/fast-food.csv",
+   "page": "https://gta6help.com/map/fast-food/",
+   "map": "https://gta6help.com/map/?type=fast-food"
+  },
+  {
+   "slug": "street-food",
+   "name": "Street food and kiosks",
+   "group": "Food and drink",
+   "count": 122,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 122
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/street-food.json",
+   "csv": "https://gta6help.com/map/data/street-food.csv",
+   "page": "https://gta6help.com/map/street-food/",
+   "map": "https://gta6help.com/map/?type=street-food"
+  },
+  {
+   "slug": "convenience-stores",
+   "name": "Convenience stores",
+   "group": "Shops and services",
+   "count": 78,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 78
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/convenience-stores.json",
+   "csv": "https://gta6help.com/map/data/convenience-stores.csv",
+   "page": "https://gta6help.com/map/convenience-stores/",
+   "map": "https://gta6help.com/map/?type=convenience-stores"
+  },
+  {
+   "slug": "liquor-stores",
+   "name": "Liquor stores",
+   "group": "Shops and services",
+   "count": 14,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 14
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/liquor-stores.json",
+   "csv": "https://gta6help.com/map/data/liquor-stores.csv",
+   "page": "https://gta6help.com/map/liquor-stores/",
+   "map": "https://gta6help.com/map/?type=liquor-stores"
+  },
+  {
+   "slug": "electronics",
+   "name": "Electronics stores",
+   "group": "Shops and services",
+   "count": 18,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 18
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 15,
+   "json": "https://gta6help.com/map/data/electronics.json",
+   "csv": "https://gta6help.com/map/data/electronics.csv",
+   "page": "https://gta6help.com/map/electronics/",
+   "map": "https://gta6help.com/map/?type=electronics"
+  },
+  {
+   "slug": "gun-stores",
+   "name": "Gun stores",
+   "group": "Shops and services",
+   "count": 25,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 25
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 14,
+   "json": "https://gta6help.com/map/data/gun-stores.json",
+   "csv": "https://gta6help.com/map/data/gun-stores.csv",
+   "page": "https://gta6help.com/map/gun-stores/",
+   "map": "https://gta6help.com/map/?type=gun-stores"
+  },
+  {
+   "slug": "barbers",
+   "name": "Hair and beauty",
+   "group": "Shops and services",
+   "count": 18,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 18
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 12,
+   "json": "https://gta6help.com/map/data/barbers.json",
+   "csv": "https://gta6help.com/map/data/barbers.csv",
+   "page": "https://gta6help.com/map/barbers/",
+   "map": "https://gta6help.com/map/?type=barbers"
+  },
+  {
+   "slug": "tattoos",
+   "name": "Tattoo parlors",
+   "group": "Shops and services",
+   "count": 11,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 11
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 7,
+   "json": "https://gta6help.com/map/data/tattoos.json",
+   "csv": "https://gta6help.com/map/data/tattoos.csv",
+   "page": "https://gta6help.com/map/tattoos/",
+   "map": "https://gta6help.com/map/?type=tattoos"
+  },
+  {
+   "slug": "atms",
+   "name": "ATMs",
+   "group": "Shops and services",
+   "count": 210,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 210
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/atms.json",
+   "csv": "https://gta6help.com/map/data/atms.csv",
+   "page": "https://gta6help.com/map/atms/",
+   "map": "https://gta6help.com/map/?type=atms"
+  },
+  {
+   "slug": "gas-stations",
+   "name": "Gas stations",
+   "group": "Cars and travel",
+   "count": 57,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 57
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/gas-stations.json",
+   "csv": "https://gta6help.com/map/data/gas-stations.csv",
+   "page": "https://gta6help.com/map/gas-stations/",
+   "map": "https://gta6help.com/map/?type=gas-stations"
+  },
+  {
+   "slug": "ev-chargers",
+   "name": "EV chargers",
+   "group": "Cars and travel",
+   "count": 126,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 126
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/ev-chargers.json",
+   "csv": "https://gta6help.com/map/data/ev-chargers.csv",
+   "page": "https://gta6help.com/map/ev-chargers/",
+   "map": "https://gta6help.com/map/?type=ev-chargers"
+  },
+  {
+   "slug": "mod-shops",
+   "name": "Mod shops",
+   "group": "Cars and travel",
+   "count": 14,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 14
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 11,
+   "json": "https://gta6help.com/map/data/mod-shops.json",
+   "csv": "https://gta6help.com/map/data/mod-shops.csv",
+   "page": "https://gta6help.com/map/mod-shops/",
+   "map": "https://gta6help.com/map/?type=mod-shops"
+  },
+  {
+   "slug": "pay-n-spray",
+   "name": "Pay 'n' Spray",
+   "group": "Cars and travel",
+   "count": 19,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 19
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 19,
+   "json": "https://gta6help.com/map/data/pay-n-spray.json",
+   "csv": "https://gta6help.com/map/data/pay-n-spray.csv",
+   "page": "https://gta6help.com/map/pay-n-spray/",
+   "map": "https://gta6help.com/map/?type=pay-n-spray"
+  },
+  {
+   "slug": "car-washes",
+   "name": "Car washes",
+   "group": "Cars and travel",
+   "count": 6,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 6
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 5,
+   "json": "https://gta6help.com/map/data/car-washes.json",
+   "csv": "https://gta6help.com/map/data/car-washes.csv",
+   "page": "https://gta6help.com/map/car-washes/",
+   "map": "https://gta6help.com/map/?type=car-washes"
+  },
+  {
+   "slug": "garages",
+   "name": "Garages",
+   "group": "Cars and travel",
+   "count": 21,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 21
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 11,
+   "json": "https://gta6help.com/map/data/garages.json",
+   "csv": "https://gta6help.com/map/data/garages.csv",
+   "page": "https://gta6help.com/map/garages/",
+   "map": "https://gta6help.com/map/?type=garages"
+  },
+  {
+   "slug": "standout-vehicles",
+   "name": "Standout vehicles",
+   "group": "Cars and travel",
+   "count": 69,
+   "source": "gtavimap",
+   "verification": "mixed",
+   "verificationCounts": {
+    "screenshot_derived": 2,
+    "game_files": 67
+   },
+   "lastChecked": "2026-12-07",
+   "photoCount": 4,
+   "json": "https://gta6help.com/map/data/standout-vehicles.json",
+   "csv": "https://gta6help.com/map/data/standout-vehicles.csv",
+   "page": "https://gta6help.com/map/standout-vehicles/",
+   "map": "https://gta6help.com/map/?type=standout-vehicles"
+  },
+  {
+   "slug": "contact-cars",
+   "name": "Cars for Randy, Moses and Wyman",
+   "group": "Cars and travel",
+   "count": 17,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 17
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 4,
+   "json": "https://gta6help.com/map/data/contact-cars.json",
+   "csv": "https://gta6help.com/map/data/contact-cars.csv",
+   "page": "https://gta6help.com/map/contact-cars/",
+   "map": "https://gta6help.com/map/?type=contact-cars"
+  },
+  {
+   "slug": "train-stations",
+   "name": "Train stations",
+   "group": "Cars and travel",
+   "count": 25,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 25
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 7,
+   "json": "https://gta6help.com/map/data/train-stations.json",
+   "csv": "https://gta6help.com/map/data/train-stations.csv",
+   "page": "https://gta6help.com/map/train-stations/",
+   "map": "https://gta6help.com/map/?type=train-stations"
+  },
+  {
+   "slug": "ferry-terminals",
+   "name": "Ferry terminals",
+   "group": "Cars and travel",
+   "count": 2,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 2
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 1,
+   "json": "https://gta6help.com/map/data/ferry-terminals.json",
+   "csv": "https://gta6help.com/map/data/ferry-terminals.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=ferry-terminals"
+  },
+  {
+   "slug": "bus-stops",
+   "name": "Bus stops",
+   "group": "Cars and travel",
+   "count": 408,
+   "source": "gtavimap",
+   "verification": "game_files",
+   "verificationCounts": {
+    "game_files": 408
+   },
+   "lastChecked": "2026-11-30",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/bus-stops.json",
+   "csv": "https://gta6help.com/map/data/bus-stops.csv",
+   "page": "https://gta6help.com/map/bus-stops/",
+   "map": "https://gta6help.com/map/?type=bus-stops"
+  },
+  {
+   "slug": "kitty-litter-labs",
+   "name": "Kitty Litter labs",
+   "group": "Collectibles",
+   "count": 19,
+   "source": "gtavimap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 19
+   },
+   "lastChecked": "2026-12-14",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/kitty-litter-labs.json",
+   "csv": "https://gta6help.com/map/data/kitty-litter-labs.csv",
+   "page": "https://gta6help.com/map/kitty-litter-labs/",
+   "map": "https://gta6help.com/map/?type=kitty-litter-labs"
+  },
+  {
+   "slug": "kirk-effigies",
+   "name": "Kirk's effigies",
+   "group": "Collectibles",
+   "count": 5,
+   "source": "gtavimap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 5
+   },
+   "lastChecked": "2026-12-14",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/kirk-effigies.json",
+   "csv": "https://gta6help.com/map/data/kirk-effigies.csv",
+   "page": "https://gta6help.com/map/kirk-effigies/",
+   "map": "https://gta6help.com/map/?type=kirk-effigies"
+  },
+  {
+   "slug": "kenton-relics",
+   "name": "Kenton's relics",
+   "group": "Collectibles",
+   "count": 39,
+   "source": "gtavimap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 39
+   },
+   "lastChecked": "2026-12-14",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/kenton-relics.json",
+   "csv": "https://gta6help.com/map/data/kenton-relics.csv",
+   "page": "https://gta6help.com/map/kenton-relics/",
+   "map": "https://gta6help.com/map/?type=kenton-relics"
+  },
+  {
+   "slug": "car-meets",
+   "name": "Car meets",
+   "group": "Activities",
+   "count": 7,
+   "source": "gta6help",
+   "verification": "description_derived",
+   "verificationCounts": {
+    "description_derived": 7
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/car-meets.json",
+   "csv": "https://gta6help.com/map/data/car-meets.csv",
+   "page": "https://gta6help.com/map/car-meets/",
+   "map": "https://gta6help.com/map/?type=car-meets"
+  },
+  {
+   "slug": "messages-in-bottles",
+   "name": "Messages in bottles",
+   "group": "Collectibles",
+   "count": 6,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 6
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/messages-in-bottles.json",
+   "csv": "https://gta6help.com/map/data/messages-in-bottles.csv",
+   "page": "https://gta6help.com/map/messages-in-bottles/",
+   "map": "https://gta6help.com/map/?type=messages-in-bottles"
+  },
+  {
+   "slug": "clothing-pickups",
+   "name": "Clothing pickups",
+   "group": "Collectibles",
+   "count": 9,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 9
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/clothing-pickups.json",
+   "csv": "https://gta6help.com/map/data/clothing-pickups.csv",
+   "page": "https://gta6help.com/map/clothing-pickups/",
+   "map": "https://gta6help.com/map/?type=clothing-pickups"
+  },
+  {
+   "slug": "yellow-loot-boxes",
+   "name": "Yellow loot boxes",
+   "group": "Collectibles",
+   "count": 240,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 240
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/yellow-loot-boxes.json",
+   "csv": "https://gta6help.com/map/data/yellow-loot-boxes.csv",
+   "page": "https://gta6help.com/map/yellow-loot-boxes/",
+   "map": "https://gta6help.com/map/?type=yellow-loot-boxes"
+  },
+  {
+   "slug": "hidden-packages",
+   "name": "Hidden packages",
+   "group": "Collectibles",
+   "count": 61,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 61
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/hidden-packages.json",
+   "csv": "https://gta6help.com/map/data/hidden-packages.csv",
+   "page": "https://gta6help.com/map/hidden-packages/",
+   "map": "https://gta6help.com/map/?type=hidden-packages"
+  },
+  {
+   "slug": "vehicle-rentals",
+   "name": "Vehicle rentals",
+   "group": "Cars and travel",
+   "count": 6,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 6
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/vehicle-rentals.json",
+   "csv": "https://gta6help.com/map/data/vehicle-rentals.csv",
+   "page": "https://gta6help.com/map/vehicle-rentals/",
+   "map": "https://gta6help.com/map/?type=vehicle-rentals"
+  },
+  {
+   "slug": "parking-garages",
+   "name": "Parking garages",
+   "group": "Cars and travel",
+   "count": 16,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 16
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/parking-garages.json",
+   "csv": "https://gta6help.com/map/data/parking-garages.csv",
+   "page": "https://gta6help.com/map/parking-garages/",
+   "map": "https://gta6help.com/map/?type=parking-garages"
+  },
+  {
+   "slug": "helipads",
+   "name": "Helipads",
+   "group": "Cars and travel",
+   "count": 55,
+   "source": "openmap",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 55
+   },
+   "lastChecked": "2026-12-13",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/helipads.json",
+   "csv": "https://gta6help.com/map/data/helipads.csv",
+   "page": "https://gta6help.com/map/helipads/",
+   "map": "https://gta6help.com/map/?type=helipads"
+  },
+  {
+   "slug": "unique-weapons",
+   "name": "Unique weapons",
+   "group": "Activities",
+   "count": 3,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 3
+   },
+   "lastChecked": "2026-12-07",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/unique-weapons.json",
+   "csv": "https://gta6help.com/map/data/unique-weapons.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=unique-weapons"
+  },
+  {
+   "slug": "rare-animals",
+   "name": "Rare animals",
+   "group": "Activities",
+   "count": 2,
+   "source": "gta6help",
+   "verification": "screenshot_derived",
+   "verificationCounts": {
+    "screenshot_derived": 2
+   },
+   "lastChecked": "2026-12-07",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/rare-animals.json",
+   "csv": "https://gta6help.com/map/data/rare-animals.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=rare-animals"
+  },
+  {
+   "slug": "landmark-real",
+   "name": "Real-life places",
+   "group": "Landmarks",
+   "count": 2013,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 2013
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/landmark-real.json",
+   "csv": "https://gta6help.com/map/data/landmark-real.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=landmark-real"
+  },
+  {
+   "slug": "landmark-named",
+   "name": "Named buildings",
+   "group": "Landmarks",
+   "count": 776,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 776
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/landmark-named.json",
+   "csv": "https://gta6help.com/map/data/landmark-named.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=landmark-named"
+  },
+  {
+   "slug": "airports",
+   "name": "Airports",
+   "group": "Landmarks",
+   "count": 11,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 11
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 4,
+   "json": "https://gta6help.com/map/data/airports.json",
+   "csv": "https://gta6help.com/map/data/airports.csv",
+   "page": "https://gta6help.com/map/airports/",
+   "map": "https://gta6help.com/map/?type=airports"
+  },
+  {
+   "slug": "marinas",
+   "name": "Marinas",
+   "group": "Landmarks",
+   "count": 10,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 10
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 1,
+   "json": "https://gta6help.com/map/data/marinas.json",
+   "csv": "https://gta6help.com/map/data/marinas.csv",
+   "page": "https://gta6help.com/map/marinas/",
+   "map": "https://gta6help.com/map/?type=marinas"
+  },
+  {
+   "slug": "public-services",
+   "name": "Police, hospitals and prisons",
+   "group": "Landmarks",
+   "count": 9,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 9
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/public-services.json",
+   "csv": "https://gta6help.com/map/data/public-services.csv",
+   "page": "https://gta6help.com/map/public-services/",
+   "map": "https://gta6help.com/map/?type=public-services"
+  },
+  {
+   "slug": "safehouses",
+   "name": "Safehouses",
+   "group": "Landmarks",
+   "count": 5,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 5
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 1,
+   "json": "https://gta6help.com/map/data/safehouses.json",
+   "csv": "https://gta6help.com/map/data/safehouses.csv",
+   "page": "https://gta6help.com/map/safehouses/",
+   "map": "https://gta6help.com/map/?type=safehouses"
+  },
+  {
+   "slug": "sights",
+   "name": "Sights",
+   "group": "Landmarks",
+   "count": 13,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 13
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/sights.json",
+   "csv": "https://gta6help.com/map/data/sights.csv",
+   "page": "https://gta6help.com/map/sights/",
+   "map": "https://gta6help.com/map/?type=sights"
+  },
+  {
+   "slug": "landmark-unnamed",
+   "name": "Unnamed buildings",
+   "group": "Landmarks",
+   "count": 2207,
+   "source": "gtadb",
+   "verification": "external_dataset",
+   "verificationCounts": {
+    "external_dataset": 2207
+   },
+   "lastChecked": "2026-12-01",
+   "photoCount": 0,
+   "json": "https://gta6help.com/map/data/landmark-unnamed.json",
+   "csv": "https://gta6help.com/map/data/landmark-unnamed.csv",
+   "page": null,
+   "map": "https://gta6help.com/map/?type=landmark-unnamed"
+  }
+ ]
+}
