@@ -10,6 +10,14 @@ aus der APK geladen wird:
 - optionaler 3D-Explorer
 - externe Links öffnen im Browser, Zurück-Taste navigiert in der Karte
 
+### Filter, Sammeln, IGN
+- **Typ-Filter** („Was anzeigen?“): Ammu-Nation, Tuning, Safehouses, Tankstellen, Essen, Bars, Kleidung,
+  Friseur, Tattoo, Läden, Hotels, Polizei, Flughäfen, Häfen, ÖPNV, Rennstrecken, Sehenswürdigkeiten,
+  Tresore – aus den GTADB-Schlagwörtern; mehrere gleichzeitig wählbar, mit eigenem Symbol auf der Karte
+- **Sammeln**: eigene Marker mit Typ (Waffen, Fahrzeuge, Sammelobjekte, Tiere, Stuntsprünge, Easter Eggs,
+  Missionen, Geld) und „Gefunden“-Haken; Fortschritt unter „Gespeichert“, „Gefundene ausblenden“
+- **IGN-Karte**: Button oben öffnet die Online-Karte von IGN in der App (Login/Fortschritt bleiben erhalten)
+
 ### Android-Anpassungen (`patches/atlas-android-de.patch`)
 - **Deutsch**: komplette Oberfläche der Karte (Sprache folgt dem Gerät, umschaltbar in den Einstellungen);
   Ortsnamen/-beschreibungen aus den Quelldaten und die Projektseiten bleiben englisch

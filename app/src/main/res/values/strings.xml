@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Leonida Map</string>
 
+    <string name="ign_title">IGN · Leonida</string>
+    <string name="ign_back_to_atlas">Atlas</string>
+    <string name="ign_reload">Reload</string>
+    <string name="ign_open_browser">Open in browser</string>
+
     <string name="update_checking">Checking for updates…</string>
     <string name="update_check_failed">Could not check for updates. Are you online?</string>
     <string name="update_latest">You have the latest version (%1$s).</string>

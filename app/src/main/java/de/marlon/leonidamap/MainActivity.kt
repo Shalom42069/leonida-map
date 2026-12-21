@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var loader: WebViewAssetLoader
     private val updater by lazy { Updater(this) }
+    private lateinit var ign: IgnOverlay
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: ByteArray? = null
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
         webView = WebView(this).apply { setBackgroundColor(BG) }
         root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        ign = IgnOverlay(this, root)
 
         // Inhalt nicht unter Statusleiste, Navigationsleiste, Kamera-Loch oder Tastatur
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -158,6 +160,7 @@ class MainActivity : ComponentActivity() {
         // then navigates back, and only then leaves the app.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (ign.handleBack()) return
                 webView.evaluateJavascript("(window.__atlasBack ? window.__atlasBack() : false)") { result ->
                     if (result == "true") return@evaluateJavascript
                     if (webView.canGoBack()) webView.goBack() else finish()
@@ -190,6 +193,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        ign.destroy()
         fileCallback?.onReceiveValue(null)
         fileCallback = null
         webView.destroy()
@@ -220,6 +224,11 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun setAutoUpdate(enabled: Boolean) {
             updater.autoCheck = enabled
+        }
+
+        @JavascriptInterface
+        fun openIgn() {
+            runOnUiThread { ign.show() }
         }
 
         @JavascriptInterface
