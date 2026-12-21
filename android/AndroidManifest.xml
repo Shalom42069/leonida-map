@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No Java or Kotlin: the framework's own NativeActivity loads libleonida.so (hasCode=false, no dex).
+     targetSdk 34 keeps the classic window layout, so the content rect tells us where the system bars are. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="de.marlon.leonidamap.rustb">
+
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <application
+        android:hasCode="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Leonida B"
+        android:theme="@style/App">
+        <activity
+            android:name="android.app.NativeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <meta-data android:name="android.app.lib_name" android:value="leonida" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

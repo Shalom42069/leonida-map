@@ -1,0 +1,2320 @@
+{
+  "updated": "2026-11-30",
+  "source": "https://gta6safecode.com/",
+  "license": "CC BY 4.0",
+  "count": 114,
+  "safes": [
+    {
+      "slug": "brooks-boatworks",
+      "name": "Brooks Boatworks",
+      "code": "6823",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Port Gellhorn",
+      "area": null,
+      "mission": null,
+      "where": "Office safe upstairs, near the pool table, inside the waterfront boat yard run by Kolt & Associates. A second safe in another room has no keypad and uses Break Open instead.",
+      "clue": "A Port Gellhorn map pinned to the wall at Brooks Boatworks has three codes written next to marked spots: 6823 (this safe), 6969 (La Cascara Motel) and 0300 (Kingpin Bowling). The map hangs upstairs in the gray building.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/brooks-boatworks/",
+      "inGameCoordinates": {
+        "x": -6560,
+        "y": 3700
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "la-cascara-motel",
+      "name": "La Cascara Motel",
+      "code": "6969",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Port Gellhorn",
+      "area": null,
+      "mission": null,
+      "where": "In the lieutenant's room on the top floor of the half-demolished motel, next to the Scrapper VF5C SMG pickup. Go past the blue barrels and through the mesh door.",
+      "clue": "Written on the wall map at Brooks Boatworks. The code is the same in every save players have compared.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/la-cascara-motel/",
+      "inGameCoordinates": {
+        "x": -6860,
+        "y": 3970
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "kingpin-bowling",
+      "name": "Kingpin Bowling",
+      "code": "0300",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Port Gellhorn",
+      "area": null,
+      "mission": "Hit Kingpin Bowling (unlocked by Coffee Break)",
+      "where": "North-east office of the bowling alley, beside the desk, with bowling pins on the shelf next to it. Enter through the courtyard door and the storage room.",
+      "clue": "Written on the wall map at Brooks Boatworks. Type the leading zero. GamesRadar's list prints 0330, but the wall map, VICE and the other guides all read 0300, so 0330 looks like a typo.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/kingpin-bowling/",
+      "inGameCoordinates": {
+        "x": -6420,
+        "y": 3820
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "delights-cabaret",
+      "name": "Delights Cabaret (Frankie's office)",
+      "code": "2008",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Port Gellhorn",
+      "area": null,
+      "mission": "Afternoon Delight (Chapter 2)",
+      "where": "Titanvault safe in the manager's office, which belongs to club owner Frankie Delight. Lucia reaches it by cutting through the kitchen once the show has started.",
+      "clue": "Vicki texts you the code during the mission.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/delights-cabaret/",
+      "inGameCoordinates": {
+        "x": -6373,
+        "y": 3577
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "avery-pawn",
+      "name": "Avery Pawn",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Port Gellhorn",
+      "area": null,
+      "mission": "Hit Avery Pawn (unlocked by Coffee Break)",
+      "where": "Back room of the pawn shop.",
+      "clue": "The code changes from save to save, so any number you see online (5107, 3434…) was only valid for that player. Aim at the clerk before you hurt anyone and choose \"Safe Code?\" next to Rob. Some players also found it on a green note pinned to the staff-room board.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/avery-pawn/",
+      "inGameCoordinates": {
+        "x": -6350,
+        "y": 3367
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "port-gellhorn-trailer",
+      "name": "Port Gellhorn Trailer",
+      "code": "5710",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Port Gellhorn",
+      "area": null,
+      "mission": null,
+      "where": "Small safe inside a trailer in Port Gellhorn.",
+      "clue": "A green sticky note on the workbench has the number circled. Looking for the 5-digit trailer code instead? That's 44017, at the Cottonmouth Lake trailer south of Grassrivers.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/port-gellhorn-trailer/",
+      "inGameCoordinates": {
+        "x": -6799,
+        "y": 3947
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "june-import-export",
+      "name": "June Import & Export",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Port Gellhorn",
+      "area": "Southern Port Gellhorn, south of Sarena's Bargain Store",
+      "mission": null,
+      "where": "Small Kolt & Associates warehouse in southern Port Gellhorn, just south of Sarena's Bargain Store. The safe sits inside, next to the weapon case on the table by the fridge.",
+      "clue": "There is no keypad: the safe offers Break Open, the screwdriver minigame. Use the right stick to find the spot and fill the circle. The guides that actually robbed the warehouse and wrote up the route (GamingProMax, ShowGamer and GamerHour's stealth run) all open it this way, and Tracker.gg also lists it as no code, screwdriver. One smaller list gives 6969 without a walkthrough; 6969 is the La Cascara Motel code, and the Kolt notebook in this garage is what points you to that motel, which is probably how the number got attached here. We go with no code because every route write-up reaches the safe and none of them mentions a keypad.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/june-import-export/",
+      "inGameCoordinates": {
+        "x": -6440,
+        "y": 3470
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "port-gellhorn-stash-house",
+      "name": "Port Gellhorn Stash House",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Port Gellhorn",
+      "area": "North Port Gellhorn, north-west of Wasteland Off-Road",
+      "mission": "Chapter 2 (free roam)",
+      "where": "In the room next to the kitchen: walk in, turn around, and the safe is on the left of the doorway.",
+      "clue": "There's no keypad code: pry the safe open. A notebook inside holds 6823, which is the code for the Brooks Boatworks safe.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/port-gellhorn-stash-house/",
+      "inGameCoordinates": {
+        "x": -6460,
+        "y": 4080
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "backroom-weed-front",
+      "name": "Backroom Weed Front (Pearl House Hair Salon)",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Port Gellhorn",
+      "area": "Southern Port Gellhorn, south-east of the Pawn & Gun Ammu-Nation",
+      "mission": null,
+      "where": "Small safe on top of the filing cabinet in the back-room office behind the salon. Enter from the alley through the metal service door beside the delivery trailer.",
+      "clue": "There is no keypad: the safe only offers Break Open. Work the dial with the stick until it opens; you don't need a code from the staff.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/backroom-weed-front/",
+      "inGameCoordinates": {
+        "x": -6300,
+        "y": 3320
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "casa-de-empeno",
+      "name": "Casa de Empeño (pawn shop)",
+      "code": "1680",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Ocean Beach, Vice City",
+      "mission": "Yasmani's Jewelry Jobs (Chapter 3)",
+      "where": "Small back office of the pawn shop in Ocean Beach, Vice City. There is no back door, so you go in through the front.",
+      "clue": "Printed on the job card.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/casa-de-empeno/",
+      "inGameCoordinates": {
+        "x": 1775,
+        "y": 1016
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "richardson-jewelry",
+      "name": "Richardson Jewelry & Diamonds",
+      "code": "6815",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Vice City",
+      "area": null,
+      "mission": "Yasmani's Jewelry Jobs (Chapter 3)",
+      "where": "North-east corner of the central back room. The back door opens with the Snap Gun.",
+      "clue": "Same code in every save compared so far.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/richardson-jewelry/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "donovan-banks",
+      "name": "Donovan Banks & Co.",
+      "code": "0104",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Peacock Bay",
+      "mission": "Yasmani's Jewelry Jobs (Chapter 3)",
+      "where": "Middle of the long back hallway.",
+      "clue": "On the job card and on a sticky note in the office. Type the leading zero. 0104 is the code for Yasmani's job only: when you rob the store again in free roam the safe gets a new number (GTABoom got 1822 from the clerk), so threaten the clerk for yours.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/donovan-banks/",
+      "inGameCoordinates": {
+        "x": -1204,
+        "y": -1723
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "fleeca-credit-check",
+      "name": "Fleeca bank (Credit Check)",
+      "code": "Random",
+      "altCodes": [
+        "0541",
+        "1257",
+        "5228",
+        "8140",
+        "1641",
+        "2155",
+        "3652",
+        "1461",
+        "8794",
+        "1747",
+        "9283"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Washington Beach and Ocean Beach, Vice City",
+      "mission": "Credit Check (Chapter 3), the first of Raul's Fleeca jobs",
+      "where": "Credit Check hits three Fleeca branches in a row: Washington Beach (SW 4th and Vickery), the small Ocean Beach branch on Huevo Street (safe in the little back room next to the toilet), then the larger Ocean Beach branch on Thompson Street.",
+      "clue": "There's no single Fleeca code. Use Focus to spot the employee who knows it, threaten them and the code goes into your Notes; outside the mission it's also shown on a computer in the back office. Guides report different numbers for the same bank (0541, 1641, 2155 and 3652 for the first bank, 1257 for the second, 5228, 8140 or 1747 for the third), which fits a code drawn at random each time. Gameta also quotes a later Yasmani text with 9283 for the Ocean Beach Fleeca's back-room safe; that's one player's run, so check yours. Sticky bombs always work.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/fleeca-credit-check/",
+      "inGameCoordinates": {
+        "x": 1506,
+        "y": 1812
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "kitty-litter-lab",
+      "name": "Kitty Litter lab, Balsero",
+      "code": "1999",
+      "altCodes": [],
+      "kind": "door",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Balsero, north of Salton",
+      "mission": "Take Out Kitty Litter (optional Chapter 3 objective for Tyrone)",
+      "where": "Garage keypad, to the left of the shutter, on the central building of the Balsero lab. Look for the building with pink smoke in the middle of the purple search area; the word \"Billboard\" is written next to the right keypad.",
+      "clue": "A Hunter Parker attorney billboard near the garage gives the phone number 1-999-FEMINIST; the first four digits are the code, 1999.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/kitty-litter-lab/",
+      "inGameCoordinates": {
+        "x": -2250,
+        "y": 470
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "leonida-carrier-warehouse",
+      "name": "Leonida Carrier Warehouse",
+      "code": "9256",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Balsero, just south of the bridge to Rockridge",
+      "mission": null,
+      "where": "Back-office safe in the large warehouse in Balsero, just south of the Balsero–Rockridge bridge. Climb the ladder on the west wall to the roof hatch, then take the door that doesn't lead to the washroom to reach the safe room.",
+      "clue": "Shown on a laptop on the table in the room just past the safe; aim at it to read the number. You can also type 9256 without finding the laptop first.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/leonida-carrier-warehouse/",
+      "inGameCoordinates": {
+        "x": -2050,
+        "y": 700
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "casa-guardia",
+      "name": "Casa Guardia",
+      "code": "1965",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "North-east Little Cuba",
+      "mission": null,
+      "where": "Safe inside the Guardia Brothers' gated house in the north-east corner of Little Cuba, north of Yasmani's vape store. The quiet way in is from above: climb the ladder from the empty lot beside the house, then take the second ladder down from the roof to the room where a gang member is filling the safe.",
+      "clue": "The clue isn't in the house itself; gta6.house says it's at the Saber Shipping Facility, without a precise spot. You don't need it: 1965 works at the keypad on your first visit. A sticky bomb from the upstairs crate also opens the safe.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/casa-guardia/",
+      "inGameCoordinates": {
+        "x": -1000,
+        "y": 320
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "saber-shipping-facility",
+      "name": "Saber Shipping Facility",
+      "code": "1122",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Little Cuba",
+      "mission": null,
+      "where": "Office safe in the main building, in the open room on the left at the bottom of the stairs from the roof door. A gang member is often standing at it with the door already open. One map also marks a second safe on the site.",
+      "clue": "A map on the office wall, opposite the door, lists three Guardia Brothers codes; the top one, 1122, is this safe. The other two belong to Casa Guardia (1965) and the Saber Shipping Yard (8046), which is why some lists give 1965 here by mistake.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/saber-shipping-facility/",
+      "inGameCoordinates": {
+        "x": -1200,
+        "y": 120
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "saber-shipping-yard",
+      "name": "Saber Shipping Yard (office)",
+      "code": "8046",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "West side of Little Cuba, backing onto the river",
+      "mission": null,
+      "where": "Office safe in the warehouse of the riverside shipping yard on the west side of Little Cuba. The open window at the back of the warehouse lets you in to the same room as the safe.",
+      "clue": "The sure place to read it is the wall map in the Saber Shipping Facility office in Balsero, where this yard is marked Boats with 8046 written beside it, next to 1122 and 1965. ShowGamer, Gamerpillar and The Based Otaku all take the number from that Facility map. Tracker.gg says there's also a map in this yard's office, and GTA6Heists saw the keypad list it under Notes after reading an office map, so you may find it on site too. GTABase carries 8046 as a member report. No source we checked gives this safe any number other than 8046; the one mix-up we see is 1965, which is Casa Guardia's code.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/saber-shipping-yard/",
+      "inGameCoordinates": {
+        "x": -1400,
+        "y": 160
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "black-eagle-warehouse-door",
+      "name": "Black Eagle warehouse (office door)",
+      "code": "789987",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "Balsero",
+      "mission": null,
+      "where": "Keypad on the office door inside the warehouse next to the Black Eagle Ammu-Nation gun store.",
+      "clue": "Six digits, and the clue isn't in the warehouse: it's on a note in the back office of the Black Eagle Ammu-Nation store next door. Read the numbers on the target drawing left to right and skip the bullseye.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/black-eagle-warehouse-door/",
+      "inGameCoordinates": {
+        "x": -2360,
+        "y": 600
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "black-eagle-warehouse-safe",
+      "name": "Black Eagle warehouse (office safe)",
+      "code": "031462",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "Balsero",
+      "mission": null,
+      "where": "Safe in the warehouse office, behind the 789987 door.",
+      "clue": "Shown on the computer in the same office; guides describe it as a birth date. Six digits and it starts with a zero, so type the 0 first. One tracker lists 62412 here, but that's the Belville laundromat code; every other source gives 031462.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/black-eagle-warehouse-safe/",
+      "inGameCoordinates": {
+        "x": -2330,
+        "y": 585
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "illegal-sneaker-trade",
+      "name": "Illegal Sneaker Trade (Drip Drops)",
+      "code": "4124",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "La Perle, Jules Shopping Mall on Del Rio Boulevard",
+      "mission": null,
+      "where": "The safe this opens is in the yellow apartment block across the alley, not in the store. Climb the outside stairs to the upper walkway and enter apartment 12, the third door counting from the right; the safe is in the back kitchen behind the red curtain by the stove.",
+      "clue": "A note inside the small no-code safe in the store's back room (the \"Rare Shoes San4San Safe Code\" notepad) says to take the money to the crib across the alley, upstairs, third door from the right, safe code 4124.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/illegal-sneaker-trade/",
+      "inGameCoordinates": {
+        "x": -950,
+        "y": 1530
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "janjaks-garage",
+      "name": "Janjak's Garage",
+      "code": "4444",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "La Perle",
+      "mission": "Chapter 3",
+      "where": "In the room next to the back office. The quiet way in is the roof hatch: climb the tyre pile and the blue awning.",
+      "clue": "Circled on a green sticky note on the office fridge.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/janjaks-garage/",
+      "inGameCoordinates": {
+        "x": -1262,
+        "y": 1198
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "del-rio-boulevard-garage",
+      "name": "Del Rio Boulevard Garage",
+      "code": "92665",
+      "altCodes": [],
+      "kind": "door",
+      "category": "story",
+      "region": "Vice City",
+      "area": "La Perle, across the road from Twa Ponya Tattoo (by Auntie's Place)",
+      "mission": "Chapter 3",
+      "where": "Small grey roll-up garage at the far end of the parking lot behind the buildings across the road from Twa Ponya Tattoo, by Auntie's Place. The keypad is under a pink bow painted to the right of the door.",
+      "clue": "Unlock the laptop in your Chapter 3 apartment (password below; some guides write it as MuffinsQueen15), open the WhatUp app and pick the conversation from \"Unknown\": that message gives 92665 and the garage location.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/del-rio-boulevard-garage/",
+      "inGameCoordinates": {
+        "x": -989,
+        "y": 1420
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "chapter-3-laptop-password",
+      "name": "Chapter 3 apartment laptop",
+      "code": "Muffins / Queen / 15",
+      "altCodes": [],
+      "kind": "password",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Bayside Apartments, Room 201",
+      "mission": "Chapter 3",
+      "where": "Laptop in the bedroom of your Chapter 3 apartment.",
+      "clue": "Pick the three answers in this order. The clues are a framed dog photo near the kitchen (Muffins) and a sketch of the dog wearing a crown on the bedroom nightstand, with \"Class of '15\" written on the back.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/chapter-3-laptop-password/",
+      "inGameCoordinates": {
+        "x": -420,
+        "y": 1060
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "chatfield-storage",
+      "name": "Chatfield Storage & Logistics",
+      "code": "5800",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Waxman Island",
+      "mission": null,
+      "where": "Site Office at the top of the outdoor stairs, in the building beside the main gate. The safe is at the back on the left.",
+      "clue": "In an email on a laptop inside an open container by the north wall of the yard. A sticky bomb also works.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/chatfield-storage/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "sound4sound-studio",
+      "name": "Sound4Sound Studio",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Stockyard",
+      "mission": null,
+      "where": "On a table against the wall of the audio control room. From the back-alley door, cross reception into the lobby, take the first door on the left, then the first door on the right in the dark corridor.",
+      "clue": "No keypad and no code: choose Break Open and work the lock.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/sound4sound-studio/",
+      "inGameCoordinates": {
+        "x": -352,
+        "y": 1785
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "illegal-goods-store",
+      "name": "Illegal Goods Store",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Southside",
+      "mission": null,
+      "where": "Office safe on the table by the window. Two gang members guard the office; take the yellow lift in the back alley to the roof and drop through the far (eastern) hatch onto the office.",
+      "clue": "No keypad. Break it open.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/illegal-goods-store/",
+      "inGameCoordinates": {
+        "x": -1714,
+        "y": -1826
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "stormy",
+      "name": "Stormy (back room)",
+      "code": "7869",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "Bayside",
+      "mission": null,
+      "where": "Safe in a back room in Bayside, Vice City. The GTABase map pin labelled Stormy sits just south-west of the Bayside label.",
+      "clue": "The number arrives as a phone message from Tyson Kowalski, sent from Tahiti, telling the reader the safe is 7869 and to cash up (Gameta, KeenGamer). The text never names the safe, so guides attach it to the pin GTABase calls Stormy. The same 7869 opens the back-office safe at Uncle Jack's Liquor in Bayside (GamerHour, Tracker.gg); no guide has said outright whether that is the same back room.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/stormy/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "uncle-jacks-liquor",
+      "name": "Uncle Jack's Liquor (Bayside)",
+      "code": "7869",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "Bayside, corner of Velo Fino Dr and Catalan Blvd",
+      "mission": null,
+      "where": "In the small back office behind the storeroom. Take the side alley to the staff door, follow the hallway through the stockroom, push through the dark curtain, and the safe is on the right against the wall by a shelf of shoes.",
+      "clue": "Tracker.gg says robbing the store gets you the code from the teller; GamerHour opened it by typing 7869 straight away. The same number also turns up in a phone text from Tyson Kowalski, sent from Tahiti, saying the safe is 7869 and to cash up (Gameta, KeenGamer); the text doesn't name the store. GamerHour also notes some players say robbery safe codes change between saves, so if 7869 fails, threaten the teller for your number or use a sticky bomb.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/uncle-jacks-liquor/",
+      "inGameCoordinates": {
+        "x": -460,
+        "y": 990
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "covgari-jewelry",
+      "name": "Covgari jewelry store (Decor District)",
+      "code": "5200",
+      "altCodes": [
+        "0502",
+        "8429"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Decor District",
+      "mission": "Smash 'n' Grab (jewelry stores open in Chapter 3)",
+      "where": "In the back room behind the cashier's counter, in the same room as the store alarm. Use the Snap Gun on the door behind the till to get in.",
+      "clue": "Guides split: GameRant and gta6.house opened it with 5200; Tracker.gg, MetaForge and op.gg list 0502, the same digits in another order; 217gs gives 8429. MapMaster says Covgari has no universal combination, so the safest route is to keep threatening the clerk behind the register until they say your number.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/covgari-jewelry/",
+      "inGameCoordinates": {
+        "x": -283,
+        "y": 2127
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "slum-house",
+      "name": "Slum House",
+      "code": "9790",
+      "altCodes": [
+        "6291"
+      ],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": null,
+      "mission": null,
+      "where": "Safe inside a run-down house in Vice City; the code is on a note by the back door. No guide names the street yet.",
+      "clue": "The code is on a note by the back door. Most lists give 9790, but at least one player read 6291 on that note, so the number may differ between saves: read the note in your own game before you type.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/slum-house/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "ocean-beach-lab",
+      "name": "Ocean Beach Lab",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Ocean Beach",
+      "mission": null,
+      "where": "Upstairs office of a drug lab hidden in a back-alley garage in Ocean Beach, north of the Fleeca Ocean Beach branch. Go down the path left of the hair salon, in through the double side doors left of the shutters, clear the lab and take the office door on the left.",
+      "clue": "No keypad and no code: choose Break Open and work the lock with the right stick (explosives also work). Guides disagree on which side of the building the office is, so follow the stairs up and check both doorways.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/ocean-beach-lab/",
+      "inGameCoordinates": {
+        "x": 1704,
+        "y": 200
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "parlor-apartments",
+      "name": "Parlor Apartments",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Rockridge, on Northbrook Drive across from the Rockridge Blood Center",
+      "mission": null,
+      "where": "Apartment 102 on the ground floor, in the back living area at the far end of the room, to the right of the TV. Enter from the front or through the open garage on the west side.",
+      "clue": "No keypad and no code: choose Break Open and work the lock with the right stick. A couple of lists say to look for a code on site, but the guides that cleared it all broke it open.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/parlor-apartments/",
+      "inGameCoordinates": {
+        "x": -1247,
+        "y": 860
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "belville-abandoned-laundry",
+      "name": "Abandoned laundry, Belville",
+      "code": "62412",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Ambrosia & Leonard County",
+      "area": "Belville, Leonard County",
+      "mission": null,
+      "where": "Reinforced wall safe in the abandoned laundromat in north-west Belville, near The Thirsty Wolf biker bar.",
+      "clue": "Written under the collectible card on the shelf next to the barking dog in the back room: the Delord Nathan Alford card (Vice City Manatees). Five digits.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/belville-abandoned-laundry/",
+      "inGameCoordinates": {
+        "x": -1450,
+        "y": 2950
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "vespucci-mansion",
+      "name": "Vespucci Mansion (armory safes)",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Vespucci Island, the middle of the three Rialto Islands (waypoint: Neptune Circle)",
+      "mission": null,
+      "where": "Two safes in the upstairs armory: take the stairs to the second floor and it's the first door on your right. One safe is to the right of the wall-mounted rifle, the other on the opposite side of the room.",
+      "clue": "No keypad and no code on either safe: choose Break Open and work the lock with the right stick.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/vespucci-mansion/",
+      "inGameCoordinates": {
+        "x": 509,
+        "y": 1252
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "marbelle-hotel",
+      "name": "Marbelle Hotel (haunted hotel)",
+      "code": "955214",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "South Crosstown, Vice-Dale County",
+      "mission": null,
+      "where": "Ground-floor safe in the abandoned hotel, through the back door.",
+      "clue": "Circled on the Old Note on the roof, which you can only reach after the haunting upstairs. Opening the safe ends the fog. Tracker.gg describes the number as written on a top-floor wall instead; either way it's 955214.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/marbelle-hotel/",
+      "inGameCoordinates": {
+        "x": -648,
+        "y": 665
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "first-impressions-garage",
+      "name": "First Impressions loading garage",
+      "code": "2404",
+      "altCodes": [],
+      "kind": "door",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Waxman Island",
+      "mission": "First Impressions",
+      "where": "Wall panel beside the shutter of the loading garage on Waxman Island, where the First Impressions mission starts. Raul's black car is inside.",
+      "clue": "Saved to your phone Notes during the mission. It is a fixed story code, so 2404 works in every save.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/first-impressions-garage/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "cigar-import-front",
+      "name": "Cigar Import Front (back-room door)",
+      "code": "1426",
+      "altCodes": [],
+      "kind": "door",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Just south of La Perle",
+      "mission": null,
+      "where": "Keypad on the door at the back of the Palmis Liquor store building, just south of La Perle. The operation is a single locked back room behind the shop. The same code also opens the door behind the counter.",
+      "clue": "1426 opens the doors, not the safe: the safe inside has no keypad and only offers Break Open. To get the door code in game, watch someone type it at the keypad and zoom in, or aim at the cashier until he gives it up. You can also skip the code: the door from inside the liquor store offers Break Open, or you can kick in the back door, but that alerts the room.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/cigar-import-front/",
+      "inGameCoordinates": {
+        "x": -907,
+        "y": 1300
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "mall-rats-jewelry-store",
+      "name": "Mall Rats jewelry store (Ocean Beach mall)",
+      "code": "4207",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Ocean Beach",
+      "mission": "Mall Rats (with Billy)",
+      "where": "Back-room safe of Legendary Custom Jewelry in the Ocean Beach mall, robbed with Billy's crew during Mall Rats.",
+      "clue": "A staff member gives you the number once the store is under control; Focus shows which employees know it. PowerPyx, GTABoom and GTA6Heists all got 4207. PowerPyx and GTABase warn it may differ between playthroughs, so if it fails, ask the staff again or blow the safe with an explosive.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/mall-rats-jewelry-store/",
+      "inGameCoordinates": {
+        "x": 1690,
+        "y": 860
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "fast-cash-pawn",
+      "name": "Fast Cash pawn shop (Little Cuba)",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Little Cuba",
+      "mission": "Smash 'n' Grab (pawn shops open after Coffee Break, Chapter 2)",
+      "where": "Office at the back of the Fast Cash pawn shop in northern Little Cuba, across the street from Aleja's Cafe. It's one of the 15 pawn shops you can rob as a Smash 'n' Grab, and the office holds two safes: one with a keypad and one locked safe with no code.",
+      "clue": "No guide has found a fixed number: free-roam pawn and jewelry store safes get their code per save, so a number copied from someone else won't open yours. Aim at an employee before anyone gets hurt and keep threatening until \"Safe Code?\" appears; Game8 warns that a knocked-out or dead clerk can't give it to you. The second office safe needs no code, just Break Open.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/fast-cash-pawn/",
+      "inGameCoordinates": {
+        "x": -1182,
+        "y": 360
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "payday-loans",
+      "name": "Payday Loans stores",
+      "code": "Random",
+      "altCodes": [
+        "1046",
+        "9683"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Six stores in Vice-Dale County, Cash Flow in Kelly County",
+      "mission": "Payday Loans jobs (open after Credit Check, Chapter 3)",
+      "where": "Office safe behind the RESTRICTED AREA back door of each payday loan store. The seven are Payday Loans Store Little Cuba, Southside and Rockridge, Quick Buck La Perle and Hamlet, Payline Loans 247 (Hamlet) and Cash Flow in Kelly County; all of them are under Robberies > Targets > Payday Loans on the pause map.",
+      "clue": "No fixed code has been confirmed. Tracker.gg lists 1046 for \"Payday Loans 24/7\", which MetaForge places at a large safe in Hamlet and op.gg marks as an unconfirmed community find; GTABase has a member-reported 9683 at Quick Buck La Perle. Tracker.gg's own FAQ says store robbery safes aren't always the same and tells you to threaten an employee, so threaten the staff instead: in GTA6Heists' Southside run a staff member opened the office safe at gunpoint, and in Little Cuba the filing-cabinet safe simply offered Break Open.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/payday-loans/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "pawn-city",
+      "name": "Pawn City pawn shop",
+      "code": "Random",
+      "altCodes": [
+        "3562"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Salton, Vice-Dale County (GTA Six Map files it under Little Cuba)",
+      "mission": "Smash 'n' Grab (pawn shops open after Coffee Break, Chapter 2)",
+      "where": "Back-room safe of Pawn City, a low-security pawn shop and one of the 15 pawn shops you can rob as a Smash 'n' Grab. GTABase and The Click place it in Salton, Vice-Dale County; gta6.house describes it as the pawn shop near Vice City Firearms by the airport.",
+      "clue": "Pawn shop safes in free roam get a new code per save. One fan safe-code database lists 3562, but the same site says store and pawn shop codes change, and the other guides give no fixed number. Threaten an employee and pick \"Safe Code?\", look for a note in the back office, or use a sticky bomb.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/pawn-city/",
+      "inGameCoordinates": {
+        "x": -1420,
+        "y": -577
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "white-sands-jewelry-pawn",
+      "name": "White Sands Jewelry Pawn",
+      "code": "Random",
+      "altCodes": [
+        "6051"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Rockridge, Vice-Dale County (GTA6Heists files it under Washington Beach)",
+      "mission": "Smash 'n' Grab (pawn shops open after Coffee Break, Chapter 2)",
+      "where": "Back-room safe of White Sands Jewelry Pawn, a pawn shop you rob as a Smash 'n' Grab in Vice-Dale County. The Click pairs it with Dorado Pawn Shop in Rockridge.",
+      "clue": "Tracker.gg lists this safe as one whose code changes every time, written on a sticky note on the wooden desk. GTA6Heists saw 6051 on the HUD in one run and says it may vary per save, so read the note in your own game, threaten the clerk until Safe Code? appears, or use a sticky bomb.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/white-sands-jewelry-pawn/",
+      "inGameCoordinates": {
+        "x": -1165,
+        "y": 1108
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "southside-storage-garage",
+      "name": "Southside Storage garage (1010 murals)",
+      "code": "1010",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "Southern end of Salton, just north of the Slator Towing Inc. robbery",
+      "mission": null,
+      "where": "Keypad on the roller door of the Southside Storage garage. Despite the name it isn't in the Southside district; it's at the south end of Salton.",
+      "clue": "The code is 1010, the same number painted on the five 1010 murals around Vice City. The keypad only accepts it after you've photographed five different murals with the phone's Snapmatic camera; the last photo sends you a hint pointing to this garage.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/southside-storage-garage/",
+      "inGameCoordinates": {
+        "x": -1420,
+        "y": -860
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "slator-towing-inc",
+      "name": "Slator Towing Inc",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Vice City",
+      "area": "Far south of Salton, next to the Pay 'N' Spray (northeast of Southside, west of Catalan Key)",
+      "mission": null,
+      "where": "Small office on the left side of the fenced towing yard. The safe has no keypad.",
+      "clue": "No code: choose Break Open and turn the lock with the right stick until the ring fills.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/slator-towing-inc/",
+      "inGameCoordinates": {
+        "x": -1400,
+        "y": -960
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "brians-lockup",
+      "name": "Brian's Lockup",
+      "code": "7700",
+      "altCodes": [],
+      "kind": "door",
+      "category": "story",
+      "region": "Leonida Keys",
+      "area": "Key Lento",
+      "mission": "Lab Fees (Chapter 1)",
+      "where": "Door keypad of Brian's storage lockup at the Isla Tropical private club. His strong box is inside.",
+      "clue": "Brian gives you the number when you phone him after collecting the acid. Lab Fees needs two codes: 0420 for the Moonstone Boutique back door into the acid lab, then 7700 here. Don't try the clerk's 0420 on this keypad.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/brians-lockup/",
+      "inGameCoordinates": {
+        "x": -3257,
+        "y": -6557
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "moonstone-boutique",
+      "name": "Moonstone Boutique back door",
+      "code": "0420",
+      "altCodes": [],
+      "kind": "door",
+      "category": "story",
+      "region": "Leonida Keys",
+      "area": "Artist village, Key Lento",
+      "mission": "Lab Fees (Chapter 1)",
+      "where": "Barred back-room door that leads into the acid lab.",
+      "clue": "On the shop notepad; the game also shows it while the clerk talks. Lab Fees needs a second code later: 7700 opens Brian's Lockup at the Isla Tropical club once you've grabbed the acid.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/moonstone-boutique/",
+      "inGameCoordinates": {
+        "x": -2380,
+        "y": -5800
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "key-lento-party-house",
+      "name": "Party house garage, Key Lento",
+      "code": "092319",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Leonida Keys",
+      "area": "Dolphin Drive, Key Lento",
+      "mission": null,
+      "where": "Garage door downstairs in the party house on Dolphin Drive, Key Lento: the next house north of the red truck from the Alan and Janet job, with a mailbox shaped like a seal in a traffic-cone hat. GTA6Info lists it in the south-east of Key Lento; gta6.house and GTA Scoop put it in the north-east, and GTA Scoop pins it on the waterfront just south of the big bridge.",
+      "clue": "A date, 09/23/19, is written in the corner of a picture hanging near the kitchen upstairs (GTA Scoop describes it as a framed photo of a Coquette). Type all six digits with the leading zero.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/key-lento-party-house/",
+      "inGameCoordinates": {
+        "x": -2480,
+        "y": -5950
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "exotic-animals-front",
+      "name": "Exotic Animals Front (Three Sheets Liquor)",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Leonida Keys",
+      "area": "Key Lento, behind Three Sheets Liquor next to the Pay 'N' Spray",
+      "mission": "Strange Noises (available from Chapter 1)",
+      "where": "Small safe beside the desk in the back office of Three Sheets Liquor. The yard with the animal cages is behind the store.",
+      "clue": "No keypad: choose Break Open and turn the dial until it gives. MapMaster's run stopped the dial at 1040, but that is the lock minigame, not a number you need to find. The bigger stash is elsewhere: talk to the red parrot until it says \"generator\", then open the small white vent beside the yellow generator in the corner of the yard.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/exotic-animals-front/",
+      "inGameCoordinates": {
+        "x": -2300,
+        "y": -5900
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "belpoint-shipwreck",
+      "name": "Belpoint shipwreck",
+      "code": "731997",
+      "altCodes": [
+        "4242"
+      ],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Leonida Keys",
+      "area": "Belpoint Island, Capri Sound (west of Capri)",
+      "mission": null,
+      "where": "Keypad safe in a small compartment in the middle section of the wrecked yacht on the Belpoint Island shore. A painting hangs on the compartment wall; the safe is to your right as you climb in.",
+      "clue": "The combination is behind the painting next to the safe. Sources that actually walked the yacht or read the painting give the six-digit 731997: GamerHour's step-by-step walkthrough, a GTABase member report, ExploreGTA6, Tracker.gg (which now lists 731997 first), MapMaster and Gamer.org; gta6.house's own watch guide also uses 731997 for this safe. GameRant, gta6.house's code table, Dexerto and TechWiser list 4242 in their code tables, without a walkthrough. MetaForge lists 7319, which looks like the first four digits of 731997, and says the code is on the left wall, which is the wall the painting hangs on. Check the painting, enter 731997, and fall back to 4242 only if it fails.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/belpoint-shipwreck/",
+      "inGameCoordinates": {
+        "x": -7977,
+        "y": -501
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "burg-facility-1",
+      "name": "BURG Facility #1 (underwater meteorite safe)",
+      "code": "80085",
+      "altCodes": [
+        "880585",
+        "1379"
+      ],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Leonida Keys",
+      "area": "Underwater, west of Mile Zero Air Station (south of the Riquezas Keys)",
+      "mission": "Locate Underwater Meteorite (side quest)",
+      "where": "Keypad safe on a shelf inside a sunken Burg Industries research station. Look for the large yellow buoy or platform on the surface west of Mile Zero Air Station, dive under it and swim in through the hatch.",
+      "clue": "Read the message thread with \"Facility 5\" on the PC in the same room as the safe. GameRant, Sportskeeda and Magic Game World give 80085 from it. gta6.house lists 880585 for the BURG safe on the Lake Tallaloko ritual-room route, and 217gs claims 1379 from wall drawings, so check the PC thread in your own game.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/burg-facility-1/",
+      "inGameCoordinates": {
+        "x": -7300,
+        "y": -6400
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "palmer-fishing-warehouse",
+      "name": "Palmer Fishing Warehouse",
+      "code": "1886",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Watson Bay",
+      "area": "Bobcat Key, near Watson Bay",
+      "mission": null,
+      "where": "Corner of the upstairs floor in the northern storage building of the warehouse on Bobcat Key, near Watson Bay.",
+      "clue": "1886 worked in tested playthroughs. One list shows 1887, which looks like a typo. The code is in a note on the ground-floor computer of the same building; if your screen shows a different number, use that one.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/palmer-fishing-warehouse/",
+      "inGameCoordinates": {
+        "x": -6408,
+        "y": -2478
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "watson-bay-safehouse",
+      "name": "Watson Bay Safe House",
+      "code": "1819",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Watson Bay",
+      "area": "North-east of Watson Bay, Mariana County",
+      "mission": null,
+      "where": "Black safe under the microwave by the kitchen window, upstairs in the gated La Polilla Negra house at the end of a street north-east of Watson Bay.",
+      "clue": "Last line of an email on the kitchen computer; the map card also prints it, and once you've read it the code shows under Notes at the keypad.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/watson-bay-safehouse/",
+      "inGameCoordinates": {
+        "x": -4800,
+        "y": -3100
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "shorefront-bank",
+      "name": "Shorefront Bank (Watson Bay)",
+      "code": "Random",
+      "altCodes": [
+        "0450",
+        "6896",
+        "0193",
+        "8126",
+        "4429"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Watson Bay",
+      "area": "Watson Bay branch; other Shorefront branches in Rockridge, Ocean Beach, Downtown Vice City and Ambrosia",
+      "mission": "Bank Jobs (marked bills need the Dye Pack Jammer from Credit Check, Chapter 3)",
+      "where": "Office safe at the end of the Staff Only corridor of the Shorefront bank on a Watson Bay street, behind a heavy orange Restricted door. The back door opens onto a small car park.",
+      "clue": "No fixed code. Hold up the staff and they give you the code for your run (GTA6Heists saw 0450 at Watson Bay). Other branches in GTA6Heists' runs: Rockridge 6896 on a green sticky note on the security-room desk drawer, Ambrosia 4429 on a sticky note in the back office, Ocean Beach 0193 and Downtown 8126 from a staff member at gunpoint. GTABase's map also pins a safe in Rockridge with 5454, without naming the building; OP.GG files the Shorefront Rockridge safe as different in every save, so treat 5454 as one player's number, not yours. Tracker.gg and GTA6Info both treat these bank and store safes as codes that change every time, so use the number your game shows; Plant Explosive on the safe also works.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/shorefront-bank/",
+      "inGameCoordinates": {
+        "x": -4990,
+        "y": -3285
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "biker-hideout",
+      "name": "Biker Hideout (The Thirsty Wolf)",
+      "code": "1982",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Ambrosia & Leonard County",
+      "area": "East of Ambrosia",
+      "mission": null,
+      "where": "Clubhouse safe in the back room.",
+      "clue": "The gang's founding year, written on the black flag beside the back-room exit door.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/biker-hideout/",
+      "inGameCoordinates": {
+        "x": -2600,
+        "y": 4071
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "hog-stars-garage",
+      "name": "Hog Stars Garage",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Ambrosia & Leonard County",
+      "area": "Central Ambrosia, behind a charity car wash",
+      "mission": null,
+      "where": "Hog Stars Garage is in central Ambrosia, behind a charity car wash, just east of Irons Building Supply. The small safe is in the office at the back of the garage, behind the bar table where the shotgun lies.",
+      "clue": "No keypad and no code: use Break Open and work the lock with the stick.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/hog-stars-garage/",
+      "inGameCoordinates": {
+        "x": -2957,
+        "y": 4071
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "irons-building-supply",
+      "name": "Irons Building Supply",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Ambrosia & Leonard County",
+      "area": "Western Ambrosia, by the railway tracks",
+      "mission": null,
+      "where": "Small metal safe on a desk in the second-floor office, immediately to the right as you walk in. The roof skylight drops you onto that floor. GTABoom found it on a wooden corner table in the upstairs lounge with sofas and windows over the shop floor, so check that room if the desk is empty.",
+      "clue": "No keypad and no code: choose Break Open and turn the stick until the lock gives. GTABoom's run also had no number to enter, only the interaction prompt.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/irons-building-supply/",
+      "inGameCoordinates": {
+        "x": -3300,
+        "y": 4000
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "big-day-motel-room-115",
+      "name": "Big Day Motel, Room 115",
+      "code": "4242",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Ambrosia & Leonard County",
+      "area": "Northern Ambrosia, next to Jackson's Tire Co.",
+      "mission": null,
+      "where": "Safe inside Room 115 of the Big Day Motel. The room's door is open; rooms 103, 105 and 109 have their own cash safes behind locked doors.",
+      "clue": "A man sitting in the bathtub mumbles the code. Turn subtitles on before you walk into the bathroom so you can read the four digits: 4242.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/big-day-motel-room-115/",
+      "inGameCoordinates": {
+        "x": -2782,
+        "y": 4526
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "mount-hailes-club",
+      "name": "Mount Hailes Country Club",
+      "code": "1818",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Ambrosia & Leonard County",
+      "area": "Leonard County, north of Waning Sands on the eastern shore of Lake Leonida",
+      "mission": null,
+      "where": "A large safe inside the clubhouse of the private golf club. Guides don't name the room; look for the wall with two framed certificates, which is where the clue is.",
+      "clue": "Two framed certificates on the wall each show \"18\". Read them side by side and you get 1818, a nod to the club's 18-hole course.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/mount-hailes-club/",
+      "inGameCoordinates": {
+        "x": 300,
+        "y": 4300
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "farm-fix-meth-lab",
+      "name": "Farm Fix Meth Lab (McKittrick Farm)",
+      "code": "2121",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Ambrosia & Leonard County",
+      "area": "Leonard County, just north of Belville",
+      "mission": "Kyle McKittrick's Red Hulk questline",
+      "where": "Office safe on the first floor of the main warehouse building, up the stairs from the lab.",
+      "clue": "On a notepad in the cooking room on the ground floor, circled in red.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/farm-fix-meth-lab/",
+      "inGameCoordinates": {
+        "x": -1327,
+        "y": 3100
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "kowalski-jewelry",
+      "name": "Kowalski jewelry store",
+      "code": "1282",
+      "altCodes": [
+        "0601",
+        "9665",
+        "8041"
+      ],
+      "kind": "safe",
+      "category": "story",
+      "region": "Ambrosia & Leonard County",
+      "area": "Waning Sands, Leonard County",
+      "mission": "Yasmani's Vangelico Ring job (Chapter 3); also a free-roam Smash 'n' Grab",
+      "where": "Office straight ahead behind the staff-only door at the back of the store; the alarm panel is right next to that door. GTA6Heists places the store in Unit 01 of the Evergreen Mall in Waning Sands.",
+      "clue": "1282 is the Kowalski code GameRant and gta6.house give for Yasmani's Vangelico Ring job. Outside that job the store is an ordinary Smash 'n' Grab, and free-roam jewelry safes get a new code per save: GTA6Heists saw 0601 on screen in one run, and GTABase's map logs 9665 for the Kowalski safe, with another member reporting 8041. Those were other players' games, so yours is probably different. If none works, threaten an employee and choose \"Safe Code?\", look for a note in the office, or use a sticky bomb.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/kowalski-jewelry/",
+      "inGameCoordinates": {
+        "x": -333,
+        "y": 4052
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "skala-diamonds",
+      "name": "Skala Diamonds",
+      "code": "2407",
+      "altCodes": [
+        "5319"
+      ],
+      "kind": "safe",
+      "category": "story",
+      "region": "Ambrosia & Leonard County",
+      "area": "Waning Sands, Leonard County (across the food court from Kowalski)",
+      "mission": "Yasmani's Vangelico Ring job (Chapter 3); also a free-roam Smash 'n' Grab",
+      "where": "The safe has a small room of its own off the main shop floor. The staff-only door with the alarm panel and the CCTV office are separate, so do those first.",
+      "clue": "2407 is the Skala Diamonds code GameRant and gta6.house give for Yasmani's Vangelico Ring job. In free roam the store is an ordinary Smash 'n' Grab and jewelry safes get a new code per save; one YouTube short shows 5319 at Skala. Threaten a clerk, look for a note, or use a sticky bomb if the number fails.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/skala-diamonds/",
+      "inGameCoordinates": {
+        "x": -300,
+        "y": 4020
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "victoria-lee-jeweler",
+      "name": "Victoria Lee Jeweler",
+      "code": "Random",
+      "altCodes": [
+        "0347",
+        "4330",
+        "1237"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Other locations",
+      "area": "Capri, on Leonida's west coast (Mariana County on fan maps)",
+      "mission": "Smash 'n' Grab (jewelry stores open after Yasmani's Jewelry Jobs, Chapter 3)",
+      "where": "Far corner of the back room, the staff room behind the white door at the rear of the store, in the same room as the camera recorder.",
+      "clue": "Guides disagree. gta6.house gives a fixed 0347 and says the in-game clue is a note beside a laptop in the room past the back room. GTA6Heists and Leonipedia say free-roam jewelry safes get a new code per save: GTA6Heists found 4330 on a green sticky note on the office table in one run, and Leonipedia lists no known code. GTABase's map pins a Capri jeweler \"security box\" with 1237 from a member report, and other members report 1337, 8187 and 1234 there, which again points to a per-save code. Try 0347, then check the office note, or aim at a staff member and pick \"Safe Code?\". A sticky bomb opens it if nothing works.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/victoria-lee-jeweler/",
+      "inGameCoordinates": {
+        "x": -6852,
+        "y": 234
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "walker-farm",
+      "name": "Walker Farm",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Ambrosia & Leonard County",
+      "area": "Frogswater, Kelly County, west of Ambrosia (some maps file it under Lollipop Ridge)",
+      "mission": null,
+      "where": "On a desk next to the security monitors, immediately to your left as you enter the main building from the north side.",
+      "clue": "No keypad and no code has been found: choose Break Open. A couple of lists still say \"no code yet\", but the guides that cleared it all broke it open.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/walker-farm/",
+      "inGameCoordinates": {
+        "x": -3700,
+        "y": 4100
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "sunrise-rv-park",
+      "name": "Sunrise RV Park dock warehouse",
+      "code": "6769",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "Alligator Creek",
+      "mission": "Illegal operation from Donnie after Gone Fishing (open from Chapter 2)",
+      "where": "Large safe in the dock warehouse, the last building by the water. The Kingfishers shack with the note is east of the roundabout.",
+      "clue": "Circled on a notepad next to the first safe in the Kingfishers shack, the shelter with the Sunrise RV Park sign.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/sunrise-rv-park/",
+      "inGameCoordinates": {
+        "x": -3477,
+        "y": -4497
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "industrial-weed-grow",
+      "name": "Industrial Weed Grow",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "North Mariana County, north-west of Grassrivers and north-east of Tola Bay",
+      "mission": null,
+      "where": "On a desk in the raised office at the far west end of the long warehouse. Walk through the plants to the end and climb the stairs.",
+      "clue": "No keypad and no code: use Break Open and work the lock with the right stick.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/industrial-weed-grow/",
+      "inGameCoordinates": {
+        "x": -3600,
+        "y": -3700
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "mill-station-radar-base",
+      "name": "Mill Station Radar Base",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "Grassrivers, north of Watson Bay",
+      "mission": null,
+      "where": "In the office past the storage room. Come in through the roof hatch, go through the double doors beside the shelves and turn right.",
+      "clue": "No keypad and no code: choose Break Open and work the lock with the right stick. One wiki says a code may turn up on site, but the four guides that cleared it all broke it open.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/mill-station-radar-base/",
+      "inGameCoordinates": {
+        "x": -4200,
+        "y": -2900
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "nova-auto-junkyard",
+      "name": "Nova Auto Junkyard",
+      "code": "7777",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Hamlet",
+      "mission": null,
+      "where": "Garage office safe at the M7 hideout near Hamlet, on the south side of the compound behind the white garage door.",
+      "clue": "Painted on the side-room wall directly behind the safe. It is also the licence plate of the custom Albany Teniente Manana in the next garage.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/nova-auto-junkyard/",
+      "inGameCoordinates": {
+        "x": -2667,
+        "y": -3241
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "pelican-valley-outpost",
+      "name": "Pelican Valley research outpost",
+      "code": "0072",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "Pelican Valley",
+      "mission": null,
+      "where": "Titanvault safe inside the abandoned outpost.",
+      "clue": "This is the \"Double Success\" puzzle. Log into the outpost computer with the password CLEAVES; its hint is \"double success\". A researcher's note marks crab specimen 0036 as the successful experiment, and doubling it gives 0072. The safe also holds a note pointing to the 0212 dock door. If the computer is dead, turn the power on outside first.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/pelican-valley-outpost/",
+      "inGameCoordinates": {
+        "x": -2750,
+        "y": -3750
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "pelican-valley-computer",
+      "name": "Pelican Valley outpost computer",
+      "code": "CLEAVES",
+      "altCodes": [],
+      "kind": "password",
+      "category": "hidden",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "Pelican Valley",
+      "mission": null,
+      "where": "Computer inside the house of the abandoned crab research outpost in the Pelican Valley swamp, south of Hamlet. The safe is in the same house.",
+      "clue": "Scratched into the floorboards of a small side room among other words; CLEAVES is the only one not crossed out. It is one of four choices at the login screen.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/pelican-valley-computer/",
+      "inGameCoordinates": {
+        "x": -2720,
+        "y": -3730
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "pelican-valley-boathouse",
+      "name": "Pelican Valley boathouse (dock door)",
+      "code": "0212",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "Pelican Valley",
+      "mission": null,
+      "where": "Keypad door of the boathouse at the end of the wooden walkway, on the crab research outpost island in the marsh south-east of Watson Bay, between Gullet Marsh and Cottonmouth Lake.",
+      "clue": "A note inside the 0072 safe reads \"Emergency go protocol 0212\".",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/pelican-valley-boathouse/",
+      "inGameCoordinates": {
+        "x": -2780,
+        "y": -3780
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "cottonmouth-lake-trailer",
+      "name": "Cottonmouth Lake trailer",
+      "code": "44017",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Grassrivers & Alligator Creek",
+      "area": "Cottonmouth Lake, north-western part of the southern island",
+      "mission": null,
+      "where": "Safe under the microwave in the kitchen end of the abandoned trailer, at the opposite end from the bedroom.",
+      "clue": "Five digits. The photos and postcards pinned on the bedroom wall each have one number highlighted; zoom in on them and read them in order: 4-4-0-1-7. Some early lists dropped the first 4 and printed 4017 or just 017. Different trailer: the Port Gellhorn trailer safe uses the 4-digit 5710.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/cottonmouth-lake-trailer/",
+      "inGameCoordinates": {
+        "x": -3480,
+        "y": -4788
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "lake-tallaloko-ritual-room",
+      "name": "Lake Tallaloko ritual room (cabin door)",
+      "code": "7304",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Mount Kalaga & Countryside",
+      "area": "West shore of Lake Tallaloko, East Lummox County",
+      "mission": "Four Horsemen mystery (first part)",
+      "where": "Keypad on the locked upstairs door of the cabin on the west shore of Lake Tallaloko. The cabin stays shut until you've read two emails elsewhere in Leonida.",
+      "clue": "Read and photograph Zanda Burg's email on the laptop in the sunken BURG underwater facility (southwest past the military base), then Marcus Fielding's email on the computer behind Poppers Convenience Store in Watson Bay. Four horse-statue clues scanned with WAiNK spell the same digits (7, 3, bell, 4), but the emails are what unlock the door.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/lake-tallaloko-ritual-room/",
+      "inGameCoordinates": {
+        "x": -1900,
+        "y": 7122
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "m7-weed-grow",
+      "name": "M7 Weed Grow (RV and warehouse safes)",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Mount Kalaga & Countryside",
+      "area": "East Lummox County, on the north-east shore of Lake Tallaloko, north of Millport (some maps label it St. Joseph)",
+      "mission": null,
+      "where": "Two safes: a small one inside the caravan parked near the entrance gate, facing the row of greenhouses, and a medium one in a cabin inside the southern warehouse, next to the office with the SMG on the wall.",
+      "clue": "gta6.house broke both open with no code. Tracker.gg lists the caravan (RV) safe as a random code that changes every time, and no guide says where that code would be shown, so be ready to choose Break Open or use a sticky bomb.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/m7-weed-grow/",
+      "inGameCoordinates": {
+        "x": -1500,
+        "y": 7300
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "gas-station-meth-front",
+      "name": "Gas Station Meth Front (247 Gas Station)",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Near Emerald Springs, Kelly County, on CR-62 north of Buckskin Swamp (southwest of Ambrosia)",
+      "mission": null,
+      "where": "Small black safe on a filing cabinet against the far wall of the restricted stockroom behind the shop, beside a stack of green plastic tubs.",
+      "clue": "No keypad and no code: choose Break Open. After the door swings open, use the separate cash prompt, or the robbery won't count as done.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/gas-station-meth-front/",
+      "inGameCoordinates": {
+        "x": -4282,
+        "y": 2400
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "deserted-home",
+      "name": "Deserted Home (Emerald Springs)",
+      "code": "23554",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Southwest of Emerald Springs, Kelly County, beside the swamp near the Emerald River",
+      "mission": null,
+      "where": "Locked safe inside a run-down, abandoned house. Climb onto the roof and drop through the big hole in it to get inside.",
+      "clue": "The number is painted on the roof of the outhouse behind the house. You can read it from the roof of the main house before you drop in. Five digits.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/deserted-home/",
+      "inGameCoordinates": {
+        "x": -4450,
+        "y": 2100
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "manatee-motel",
+      "name": "Manatee Motel",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "gang",
+      "region": "Mount Kalaga & Countryside",
+      "area": "South of Hamlet, on the edge of Pelican Valley",
+      "mission": null,
+      "where": "On a side table in the room just past the gap between the motel's two rows of rooms.",
+      "clue": "No keypad and no code: press Triangle / Y to Break Open and find the sweet spot with the right stick.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/manatee-motel/",
+      "inGameCoordinates": {
+        "x": -2667,
+        "y": -3500
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "mount-kalaga-firewatch-shed",
+      "name": "Mount Kalaga firewatch shed",
+      "code": "69185",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Stone Hills firewatch tower, Mount Kalaga National Park (Lummox County)",
+      "mission": null,
+      "where": "Locked wooden shed with a keypad at the bottom of the Stone Hills firewatch tower in Mount Kalaga National Park, in the north of the map.",
+      "clue": "A purple sticky note on the corkboard in the lookout cabin at the top of the tower reads \"Shed: 69185\". An early guide listed 691865 by mistake.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/mount-kalaga-firewatch-shed/",
+      "inGameCoordinates": {
+        "x": -3950,
+        "y": 6800
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "red-apple-orchard-garage",
+      "name": "Father Scrumpy's Red Apple Orchard garage",
+      "code": "360782",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Mount Kalaga & Countryside",
+      "area": "West side of Manifest Canyon, Kelly County (north-east of Port Gellhorn, south of Interstate 297)",
+      "mission": null,
+      "where": "A small outbuilding with a white roller door framed in green, among the red farm buildings. The six-digit keypad is on the right of the door.",
+      "clue": "On the cover of a Manly Gaze magazine in the loft of the big barn; climb the blue tractor to reach it. Read the issue number (36), the month (07) and the year (82) in that order.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/red-apple-orchard-garage/",
+      "inGameCoordinates": {
+        "x": -5831,
+        "y": 5269
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "sundown-airfield-hangar",
+      "name": "Sundown Private Airfield hangar",
+      "code": "3718",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Ambrosia & Leonard County",
+      "area": "Sundown Private Airfield, Leonard County",
+      "mission": "The Last Mile: Passing the Torch",
+      "where": "Back room through the red door of the hangar.",
+      "clue": "Found during Pilot Pete's mission. The code is fixed, so you can type 3718 as soon as you reach the keypad; a wrong entry just shows \"Wrong safe code.\"",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/sundown-airfield-hangar/",
+      "inGameCoordinates": {
+        "x": -817,
+        "y": 4360
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "tiger-mansion",
+      "name": "Tiger Mansion (house robbery)",
+      "code": "4377",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Other locations",
+      "area": "A guarded private mansion with a tiger cage in the courtyard; neither source gives the address, and GTA6Heists notes it isn't marked on the map",
+      "mission": "Free roam house robbery",
+      "where": "Upstairs office of the mansion. The keypad safe offers PLANT EXPLOSIVE or ENTER CODE.",
+      "clue": "The code is on a green sticky note on the reception desk downstairs: 4377. Other paper in the house is a red herring; a paperback called Lights, Camera, Affirmative Action holds no code.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/tiger-mansion/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "catalan-key-guarded-house",
+      "name": "Catalan Key guarded house",
+      "code": "Varies",
+      "altCodes": [
+        "4567",
+        "3804"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Catalan Key, the island south of Vice City (GTABase files it under Gloriana Key)",
+      "mission": null,
+      "where": "Office on the upper floor of a guarded house on Catalan Key. The code is on a sticky note on the downstairs desk by the front door.",
+      "clue": "The number is different in every game. Read the sticky note on a desk on the lower floor, near the front entrance, then go upstairs. GTABase lists 4567 and a member's 3804: those are other players' codes and yours will most likely differ.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/catalan-key-guarded-house/",
+      "inGameCoordinates": {
+        "x": -286,
+        "y": -1977
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "rococo-rich",
+      "name": "Rococo Rich (Yasmani's Watch Job)",
+      "code": "5853",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "story",
+      "region": "Vice City",
+      "area": "Ocean Beach, Vice-Dale County",
+      "mission": "Yasmani's Watch Job (steal the Novak Watch)",
+      "where": "Keypad safe in the Staff Only area at the back of the store, just outside the office on the right.",
+      "clue": "Yasmani texts you the number when he gives you the job (\"grab it from the keypad safe ... 5853\"), so there's nothing to hunt for. 5853 is the code for his Watch Job; like the other job codes, a later free-roam robbery of the store may roll a different number, so read the note or threaten staff then.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/rococo-rich/",
+      "inGameCoordinates": {
+        "x": 1768,
+        "y": 660
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "carter-mining-boathouse",
+      "name": "Carter Mining Boathouse",
+      "code": "Varies",
+      "altCodes": [
+        "0886",
+        "9842",
+        "2416",
+        "8440",
+        "1686"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Bonanza, on Okchiloha Bay at the northern tip of Lummox County",
+      "mission": null,
+      "where": "Tall black safe under a metal frame inside the brick Carter Mining Co. boathouse by the rail tracks near Bonanza. From the main south-east door by the mine-cart tracks, turn left straight away past the brick dividing wall; it's next to two buckets and yellow graffiti.",
+      "clue": "Guides report five different numbers (0886, 9842, 2416, 8440, 1686), so the code changes between saves. Inspect the sticky note on the drug-packing table inside, next to two metal bowls: it shows the code for your game (guides disagree whether the note is yellow or green). A sticky bomb also opens it.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/carter-mining-boathouse/",
+      "inGameCoordinates": {
+        "x": -4521,
+        "y": 8753
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "south-point-airfield-bunker",
+      "name": "South Point Airfield bunker",
+      "code": "Varies",
+      "altCodes": [
+        "2134",
+        "2341",
+        "2314",
+        "3142",
+        "1324"
+      ],
+      "kind": "door",
+      "category": "random",
+      "region": "Other locations",
+      "area": "South Point Airfield, between Hamlet and Gambit Bay, east of the Manatee Motel",
+      "mission": null,
+      "where": "Keypad of the bunker in the alien rescue easter egg.",
+      "clue": "Use the number shown above the keypad in your own alien dream: count the groups of lines from left to right, and each group is one digit. Players have reported 2134 (GameSpot's usual number), 2341, 2314, 3142 and 1324, which is why we treat it as changing between saves.",
+      "status": "conflicting",
+      "url": "https://gta6safecode.com/safe/south-point-airfield-bunker/",
+      "inGameCoordinates": {
+        "x": -2776,
+        "y": -4421
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "vamos-garage",
+      "name": "'74 Vamos garage",
+      "code": "2727",
+      "altCodes": [],
+      "kind": "door",
+      "category": "story",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Grayson, South West Lummox County",
+      "mission": "Steal Vehicles for Moses (Chapter 2)",
+      "where": "Locked garage on a property in Grayson, where the Vamos that Moses asks you to steal is kept. Guides describe it as a shed or garage cabin east of the house.",
+      "clue": "\"Look at all the signs.\" The number 2727 is written all over the property, including a wall inside the main house. You can type it straight away without finding the clue first.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/vamos-garage/",
+      "inGameCoordinates": {
+        "x": -5671,
+        "y": 6788
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "presidents-bunker-door",
+      "name": "President's Bunker door (Sharktooth Island)",
+      "code": "010317",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Other locations",
+      "area": "Sharktooth Island, north of Waning Sands",
+      "mission": null,
+      "where": "Keypad at the entrance of President Russo's bunker on Sharktooth Island, the island just north of Waning Sands.",
+      "clue": "Start at the Friends of Freedom monument on Catalan Blvd in east Downtown Vice City and talk to the veteran, Jose Bermudez. He sends you to his apartment in Little Cuba (NW 4th Avenue, the salmon building with Cuban flags), where a bunker blueprint, a recording and a photo marked \"Sharktooth Island\" lead you to the island; note the date on the photo. Six digits, keep the leading zero. One door-code list prints 010137; that swaps the last digits, and the photo date gives 010317.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/presidents-bunker-door/",
+      "inGameCoordinates": {
+        "x": 156,
+        "y": 5290
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "presidents-bunker-safe",
+      "name": "President's Bunker safe",
+      "code": "2975",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Other locations",
+      "area": "Sharktooth Island, north of Waning Sands",
+      "mission": null,
+      "where": "Safe inside President Russo's bunker, behind the 010317 door.",
+      "clue": "Sit at the president's desk and use the phone in the drawer to start a radio broadcast in the next room. A classified document in the desk lists Protocol #2 as 2341: put the broadcast digits in that order and you get 2975. Typing 2341 itself does not work.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/presidents-bunker-safe/",
+      "inGameCoordinates": {
+        "x": 180,
+        "y": 5270
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "frampton-island-bunker",
+      "name": "Frampton Island bunker door",
+      "code": "3612",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Mount Kalaga & Countryside",
+      "area": "Frampton Island, north-east of Lummox County",
+      "mission": null,
+      "where": "Keypad on the bunker door at the northern tip of Frampton Island, the island off the north-east corner of Lummox County near Partridge Bay. Boat or aircraft only.",
+      "clue": "Guides disagree on where the number comes from. One says it is written on a whiteboard near the entrance of the secret underground room at the end of Dr. Merle's Strangers and Freaks mission The Final Flush; others say no in-game clue has been found and players found 3612 by trying combinations. Either way the code is the same in every save.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/frampton-island-bunker/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "moreau-garage-nancys-crawler",
+      "name": "Nancy's garage lock-up (Moreau)",
+      "code": "6156",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Other locations",
+      "area": "Shore north-east of Grayson, toward Moreau",
+      "mission": null,
+      "where": "A locked garage lock-up beside Nancy's house on the shore north-east of Grayson, on the way to Moreau. The keypad is on the garage.",
+      "clue": "Not at the garage. The code is on the computer in the small office hut at the foot of the Manifest Canyon cell / radio tower: a sticky note on the monitor reads \"Garage Lock Up, new code 6156\". The hut is locked on your first visit (a voice tells you to leave); come back a couple of in-game days later and the door opens.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/moreau-garage-nancys-crawler/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "247-ocean-beach",
+      "name": "247 store safe (Ocean Beach)",
+      "code": "1739",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Vice City",
+      "area": "Ocean Beach, Vice-Dale County",
+      "mission": null,
+      "where": "Titanvault safe in the storage room at the back of the 247 convenience store in Ocean Beach. The shop sits up a short flight of stairs; inside, take the right-hand door with the No Smoking sign, walk down the dark corridor and the storage room is the one lit blue at the end.",
+      "clue": "The notes on the storage-room desk and walls point to the number, but you can type 1739 straight away. If you hold the shop up instead, the owner can give you the code. Guides agree the number is the same in every save.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/247-ocean-beach/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "sunken-ship-gabriella",
+      "name": "Sunken ship Gabriella (bridge safe)",
+      "code": "0521",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "hidden",
+      "region": "Leonida Keys",
+      "area": "Leonida Bay, between two small islands",
+      "mission": null,
+      "where": "Titanvault safe in the back room of the bridge on the Gabriella, the cargo ship that sinks at the end of Kenton's last mission (Maritime Disputes). The wreck lies underwater in Leonida Bay between two small islands; a yellow part of the hull still sticks out above the surface.",
+      "clue": "The number is painted on the ship in two halves: 05 by the door you swim in through, and 21 on the cargo hold wall (section 05, hold 21). Enter it with the leading zero: 0521. Sticky bombs and the rocket launcher don't open this safe, so you need the code.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/sunken-ship-gabriella/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "prison-tunnel-garage",
+      "name": "Prison tunnel garage (Emancipator Stallion)",
+      "code": "120113",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Ambrosia & Leonard County",
+      "area": "West of Ambrosia, Frogswater side, Kelly County (code found north of Leonida State Prison)",
+      "mission": null,
+      "where": "An old wooden garage next to a small house west of Ambrosia, on the Frogswater side of town in Kelly County. The keypad is on the garage door. The clue is somewhere else: an escape tunnel just north of Leonida State Prison.",
+      "clue": "At the far end of the old mine tunnel north of Leonida State Prison lies an Anthony's Auto Repair business card. The back says Lavieja is waiting for you and gives the garage code 120113. The number is fixed, so you can type it without making the trip to the tunnel.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/prison-tunnel-garage/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "iaa-black-site-hatch",
+      "name": "IAA Black Site hatch",
+      "code": "085355",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Other locations",
+      "area": "Woods near Big Pine, North Mariana County",
+      "mission": null,
+      "where": "Hatch in the ground in the woods near Big Pine, south of the Ammu-Nation on the highway in southern North Mariana County. The keypad is fixed to a tree; the locked bunker building next to it is not the way in.",
+      "clue": "The word OBSESS on the back of the photo from the President's Bunker safe spells 085355: read the letters as digits on a calculator-style display (O = 0, B = 8, S = 5, E = 3). Six digits, keep the leading zero. Bring a flashlight, because the site is dark.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/iaa-black-site-hatch/",
+      "inGameCoordinates": {
+        "x": -5333,
+        "y": -1800
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "brainwashing-puzzle-keypad",
+      "name": "Brainwashing Puzzle keypad (IAA Black Site)",
+      "code": "090607",
+      "altCodes": [],
+      "kind": "door",
+      "category": "hidden",
+      "region": "Other locations",
+      "area": "IAA Black Site, woods near Big Pine, North Mariana County",
+      "mission": null,
+      "where": "Inside the simulation you enter from the chair in the IAA Black Site. The keypad is on the door at the end of the hallway to the right of the reception desk, in the clean (past) version of the building.",
+      "clue": "In the ruined (future) version, note which three dormitory beds are still intact, then answer the red phone in the office with the smashed window to hear the order. Jump back to the past with the reception clock and read the numbers above those beds: 09, 06 and 07 make 090607. Six digits, keep the leading zero. The computer behind the door takes the login President / Russo / 0612.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/brainwashing-puzzle-keypad/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "roval-jewelry",
+      "name": "Roval Jewelry (Decor District)",
+      "code": "Random",
+      "altCodes": [
+        "5734",
+        "7256"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Decor District, next to Covgari and Blanc & Giroux",
+      "mission": "Smash 'n' Grab (jewelry stores open in Chapter 3); also one of the three stores in Yasmani's Crowex Watch job",
+      "where": "In the room marked Office at the end of the Staff Only hallway behind the cashier. Snap Gun the door behind the register to get there.",
+      "clue": "In a normal robbery players open it with 5734, which is also written on a sticky note on the cashier's table next to the register. In Yasmani's Crowex Watch job the code given for Roval is 7256. Free-roam store codes can roll differently per save, so read the note before you type.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/roval-jewelry/",
+      "inGameCoordinates": {
+        "x": -250,
+        "y": 2150
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "legendary-custom-jewelry",
+      "name": "Legendary Custom Jewelry (Ocean Beach mall)",
+      "code": "Random",
+      "altCodes": [
+        "1535"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Second floor of the big mall in Ocean Beach, Vice Beach",
+      "mission": "Smash 'n' Grab (jewelry stores open in Chapter 3)",
+      "where": "Large safe in the back room behind the counter. Snap Gun the door behind the counter; the alarm panel is on the wall right beside it.",
+      "clue": "Players report 1535, and the number is on a sticky note next to the cashier in the shop itself, so check the note first: free-roam store codes can roll per save.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/legendary-custom-jewelry/",
+      "inGameCoordinates": {
+        "x": 1710,
+        "y": 880
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "ayoka-jewelers",
+      "name": "Ayoka Jewelers",
+      "code": "Random",
+      "altCodes": [
+        "2608"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Ocean Beach, Vice Beach",
+      "mission": "Smash 'n' Grab (jewelry stores open in Chapter 3)",
+      "where": "Two safes behind the receptionist's door: a small dial safe in the office on the right, and a large keypad safe in the hallway (use Focus to spot it).",
+      "clue": "The large hallway safe has been opened with 2608. The small office safe has no code: turn the right stick until the dial catches. A sticky note on the wall by the office computer also shows a code if yours differs.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/ayoka-jewelers/",
+      "inGameCoordinates": {
+        "x": 1658,
+        "y": 1345
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "plush-jewelry",
+      "name": "Plush Jewelry (Tequesta)",
+      "code": "No code",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Second floor of a shopping center in Tequesta",
+      "mission": "Smash 'n' Grab (jewelry stores open in Chapter 3)",
+      "where": "There is no safe and no back room. The money is in the register at reception and the jewelry is in the glass cases.",
+      "clue": "No code to find. Threaten the cashier and she empties the register onto the counter.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/plush-jewelry/",
+      "inGameCoordinates": {
+        "x": -919,
+        "y": -1040
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "akoya-jewelers",
+      "name": "Akoya Jewelers (Ocean Beach)",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Ocean Beach, near Legendary Custom Jewelry and Rococo Rich",
+      "mission": "Smash 'n' Grab (jewelry stores open in Chapter 3)",
+      "where": "Back office behind the shop floor, with the alarm and the camera recorder.",
+      "clue": "No one has published a working number for Akoya yet. Look for a sticky note in the back office, or as a last resort aim at an employee and keep pressing Threaten until the prompt reads Safe code?. Since Title Update 1.003 (Nov 30, 2026) the Threaten prompt has no cooldown, so you can press it back-to-back.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/akoya-jewelers/",
+      "inGameCoordinates": {
+        "x": 1735,
+        "y": 800
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "icegem-diamonds-watches",
+      "name": "Icegem Diamonds & Watches (Downtown)",
+      "code": "Random",
+      "altCodes": [
+        "3831",
+        "4228",
+        "6405",
+        "9744"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Downtown Vice City",
+      "mission": "Smash 'n' Grab free-roam robbery (jewelry stores open in Chapter 3)",
+      "where": "In the office through the left-hand door of the back hallway. The same office has the camera recorder on the table; the alarm panel is on the hallway wall next to the door that leads out to the shop floor.",
+      "clue": "The number is written on a note in the back: in the small room just inside the rear metal door (on the workbench or table, next to some loose cash). Guides have printed 3831, 4228, 6405 and 9744 for this safe, each from a different playthrough, so treat them as other players' codes and read your own note.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/icegem-diamonds-watches/",
+      "inGameCoordinates": {
+        "x": -700,
+        "y": -120
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "keyline-painters",
+      "name": "Keyline Painters (Key Lento)",
+      "code": "Random",
+      "altCodes": [
+        "9946",
+        "1106"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Leonida Keys",
+      "area": "Key Lento, south-east of Jason's safehouse",
+      "mission": "Free roam (no mission needed)",
+      "where": "In the office of the Keyline Painters warehouse. The crate with the crystals is at the back of the same warehouse.",
+      "clue": "The number is on a note pinned to the board above the crystal crate at the back of the warehouse; Focus mode (L3 + R3) highlights it. GTABase members logged 9946 and 1106, which are other players' codes: yours is most likely different, so read the board.",
+      "status": "verified",
+      "url": "https://gta6safecode.com/safe/keyline-painters/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "fleeca-downtown",
+      "name": "Fleeca bank, Downtown",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Downtown Vice City",
+      "mission": "Bank robbery (free roam, repeatable); vault opens after That's Where the Money Is… (late Chapter 4, after VCIA Takedown)",
+      "where": "Back-office safe behind the counters, plus the big vault deep inside the branch.",
+      "clue": "Bank safe codes change every robbery. Use Focus to find the employee who knows it and threaten them until the prompt reads Safe code?, or read the number on the back-office computer. The vault has no code: only an armored-truck guard can open it.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/fleeca-downtown/",
+      "inGameCoordinates": {
+        "x": -620,
+        "y": -180
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "fleeca-vcia",
+      "name": "Fleeca bank, Vice City International Airport",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Vice City International Airport (VCIA)",
+      "mission": "Bank robbery (free roam, repeatable); vault opens after That's Where the Money Is… (late Chapter 4, after VCIA Takedown)",
+      "where": "Back-office safe behind the counters, and the big vault inside the branch.",
+      "clue": "The safe code rolls each robbery: threaten the employee Focus picks out, or check the office computer. The vault only opens when an armored-truck guard opens it.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/fleeca-vcia/",
+      "inGameCoordinates": {
+        "x": -2153,
+        "y": -601
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "fleeca-tequesta",
+      "name": "Fleeca bank, Tequesta",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Tequesta, next to the Pegassi Residences in Tequesta Retreat",
+      "mission": "Bank robbery (free roam, repeatable); vault opens after That's Where the Money Is… (late Chapter 4, after VCIA Takedown)",
+      "where": "Office safe behind the counters, and a vault (it's ranked as a big bank).",
+      "clue": "Random every robbery. Get it from the employee Focus marks or the back-office computer.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/fleeca-tequesta/",
+      "inGameCoordinates": {
+        "x": -945,
+        "y": -1088
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "fleeca-key-lento",
+      "name": "Fleeca bank, Key Lento",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Leonida Keys",
+      "area": "Key Lento, the branch with the green awning near Shoeless Keys",
+      "mission": "Buck Me (Chapter 1) opens your account here; robbable later as a small bank",
+      "where": "Small safe in the back of the branch.",
+      "clue": "Bank safe codes change every robbery; look for a note nearby or threaten the employee Focus highlights.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/fleeca-key-lento/",
+      "inGameCoordinates": {
+        "x": -2694,
+        "y": -6148
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "fleeca-peacock-bay",
+      "name": "Fleeca bank, Peacock Bay",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Peacock Bay",
+      "mission": "Bank robbery (free roam, repeatable)",
+      "where": "Office safe behind the counters.",
+      "clue": "Rolls a new code every robbery; ask the employee at gunpoint or read it in the office.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/fleeca-peacock-bay/",
+      "inGameCoordinates": {
+        "x": -1202,
+        "y": -1884
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "lombank-downtown",
+      "name": "Lombank, Downtown",
+      "code": "Random",
+      "altCodes": [
+        "6749"
+      ],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Downtown Vice City",
+      "mission": "Bank robbery (free roam, repeatable); vault opens after That's Where the Money Is… (late Chapter 4, after VCIA Takedown)",
+      "where": "Office safe, cash drawers, and the big vault at the back of the branch.",
+      "clue": "Safe code changes every robbery: get it from staff or the office computer. The vault opens only for an armored-truck guard.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/lombank-downtown/",
+      "inGameCoordinates": {
+        "x": -660,
+        "y": -60
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "lombank-bayside",
+      "name": "Lombank, Bayside",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Bayside, near the Chapter 3 safehouse on Catalan Boulevard",
+      "mission": "Bank robbery (free roam, repeatable)",
+      "where": "Office safe behind the counters, plus cash drawers.",
+      "clue": "Random per robbery; get it from the employee or the office screen.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/lombank-bayside/",
+      "inGameCoordinates": {
+        "x": -380,
+        "y": 1024
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "gibson-brothers-bank",
+      "name": "Gibson Brothers Bank (Capri)",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Other locations",
+      "area": "Capri, Mariana County",
+      "mission": "Bank robbery (free roam, repeatable); doable in Chapter 1",
+      "where": "Safe on the top floor of the bank.",
+      "clue": "The code changes every robbery. Threaten an employee for it or blow the safe.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/gibson-brothers-bank/",
+      "inGameCoordinates": {
+        "x": -6935,
+        "y": 281
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "druthers-state-bank",
+      "name": "Druthers State Bank (Belville)",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Ambrosia & Leonard County",
+      "area": "Belville, Leonard County",
+      "mission": "Bank robbery (free roam, repeatable)",
+      "where": "Office safe behind the counters.",
+      "clue": "Random per robbery; the employee Focus highlights knows it.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/druthers-state-bank/",
+      "inGameCoordinates": {
+        "x": -1393,
+        "y": 2792
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "dorado-pawn",
+      "name": "Dorado Pawn (Vice City)",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Vice City, in the Gold Blammer search area",
+      "mission": "Smash 'n' Grab; one of the four stores in Yasmani's Steal the Gold Blammer",
+      "where": "Safe on the right side of the shop, reached through the garage behind the store.",
+      "clue": "Free-roam pawn shop codes roll per save: threaten the clerk until the prompt reads Safe code?, or look for a note in the back. Since Title Update 1.003 (Nov 30, 2026) the Threaten prompt has no cooldown, so you can press it back-to-back.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/dorado-pawn/",
+      "inGameCoordinates": null,
+      "coordinatePrecision": null
+    },
+    {
+      "slug": "vice-city-gun-pawn",
+      "name": "Vice City Gun & Pawn",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Vice City",
+      "area": "Vice City, in the Gold Blammer search area",
+      "mission": "Smash 'n' Grab; one of the four stores in Yasmani's Steal the Gold Blammer",
+      "where": "Back office behind the counter: the camera recorder is just left of the door, and a case sits on the desk.",
+      "clue": "Pawn shop codes are random per save. Get yours from the clerk at gunpoint or a note in the office.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/vice-city-gun-pawn/",
+      "inGameCoordinates": {
+        "x": -1252,
+        "y": 642
+      },
+      "coordinatePrecision": "approximate"
+    },
+    {
+      "slug": "bucks-pawn-shop",
+      "name": "Buck's Pawn Shop (Port Gellhorn)",
+      "code": "Random",
+      "altCodes": [],
+      "kind": "safe",
+      "category": "random",
+      "region": "Port Gellhorn",
+      "area": "Port Gellhorn, Kelly County",
+      "mission": "Hit Buck's Pawn Shop (optional robbery after Avery Pawn)",
+      "where": "Back-room safe behind the counter.",
+      "clue": "Random like every pawn shop: threaten the clerk until they give you the code.",
+      "status": "reported",
+      "url": "https://gta6safecode.com/safe/bucks-pawn-shop/",
+      "inGameCoordinates": {
+        "x": -6520,
+        "y": 3800
+      },
+      "coordinatePrecision": "approximate"
+    }
+  ]
+}
